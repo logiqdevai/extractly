@@ -1,35 +1,30 @@
-import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ROLES_KEY } from '../decorators/roles.decorator';
+import type { Request } from 'express';
 import { AuthRole } from 'generated/prisma';
+import { ROLES_KEY } from '../decorators/roles.decorator';
+import type { AuthenticatedUser } from '../interfaces/authenticated-user.interface';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
-    constructor(
-        private reflector: Reflector,
-    ) { }
+  constructor(private readonly reflector: Reflector) {}
 
-    async canActivate(context: ExecutionContext): Promise<boolean> {
-        const requiredRoles = this.reflector.getAllAndOverride<AuthRole[]>(ROLES_KEY, [
-            context.getHandler(),
-            context.getClass(),
-        ]);
+  canActivate(context: ExecutionContext): boolean {
+    const requiredRoles = this.reflector.getAllAndOverride<AuthRole[]>(
+      ROLES_KEY,
+      [context.getHandler(), context.getClass()],
+    );
 
-        if (!requiredRoles || requiredRoles.length === 0) {
-            return true;
-        }
-
-        const request = context.switchToHttp().getRequest();
-        const user = request.user;
-
-        if (!user || !user.role) {
-            return false;
-        }
-
-        if (user.role === AuthRole.SUPER_ADMIN) {
-            return true;
-        }
-
-        return requiredRoles.includes(user.role);
+    if (!requiredRoles || requiredRoles.length === 0) {
+      return true;
     }
+
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { user?: AuthenticatedUser }>();
+    const role = request.user?.role;
+    if (!role) return false;
+    if (role === AuthRole.SUPER_ADMIN) return true;
+    return requiredRoles.includes(role as AuthRole);
+  }
 }

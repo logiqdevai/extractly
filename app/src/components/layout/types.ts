@@ -1,38 +1,18 @@
-import type { RoleType } from "@/features/user/interfaces/user.interface";
-
-interface Team {
-  name: string;
-  logo: React.ElementType;
-  plan: string;
-}
-
-interface BaseNavItem {
+export interface NavLink {
   title: string;
-  badge?: string;
-  icon?: React.ElementType;
-}
-
-type NavLink = BaseNavItem & {
   url: string;
-  items?: never;
-};
-
-type NavCollapsible = BaseNavItem & {
-  items: (BaseNavItem & { url: string })[];
-  url?: never;
-};
-
-type NavItem = NavCollapsible | NavLink;
-
-interface NavGroup {
-  access?: RoleType[];
-  title: string;
-  items: NavItem[];
+  icon: React.ElementType;
+  /** Other paths that should highlight this item (e.g. sub-pages). */
+  activePrefixes?: string[];
+  /** Paths that must NOT highlight this item even if they share a prefix. */
+  excludePaths?: string[];
 }
 
-interface SidebarData {
-  teams: Team[];
+export interface NavGroup {
+  title: string;
+  items: NavLink[];
+}
+
+export interface SidebarData {
   navGroups: NavGroup[];
 }
-
-export type { NavCollapsible, NavGroup, NavItem, NavLink, SidebarData };

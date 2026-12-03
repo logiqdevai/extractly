@@ -1,8 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// Extractly — AI document-to-Excel.
+// Uploaded files are never stored: only file metadata, page text and extracted values.
 
 generator client {
   provider = "prisma-client-js"
@@ -20,33 +17,88 @@ enum AuthRole {
   SUPPORT
 }
 
-enum DocumentType {
-  LOGO
-  BANNER
-  IMAGE
-  VIDEO
-  AUDIO
-  PDF
-  DOCUMENT
-  OTHER
+enum ColumnType {
+  TEXT
+  NUMBER
+  AMOUNT
+  DATE
+  PERCENTAGE
+}
+
+/// What a column means, so validation rules (VAT format, Net + VAT = Total, duplicates) can find it.
+enum ColumnSemantic {
+  GENERIC
+  DOCUMENT_DATE
+  DUE_DATE
+  INVOICE_NUMBER
+  SUPPLIER_NAME
+  SUPPLIER_VAT
+  CUSTOMER_NAME
+  CUSTOMER_VAT
+  NET_AMOUNT
+  VAT_AMOUNT
+  TOTAL_AMOUNT
+  VAT_RATE
+  CURRENCY
+  DESCRIPTION
+}
+
+enum DateFormat {
+  DD_MM_YYYY
+  MM_DD_YYYY
+  YYYY_MM_DD
+}
+
+enum DocumentStatus {
+  UPLOADED
+  PROCESSING
+  COMPLETED
+  NEEDS_REVIEW
+  FAILED
+}
+
+enum PageTextSource {
+  TEXT_LAYER
+  OCR
+  SPREADSHEET
+}
+
+enum FieldChangeSource {
+  AI_EXTRACTION
+  AI_REEXTRACTION
+  USER_EDIT
 }
 
 model User {
-  id       String  @id @default(uuid())
-  email    String  @unique
-  phone    String? @unique
-  password String
-
-  role       AuthRole
+  id         String   @id @default(uuid())
+  email      String   @unique
+  password   String
+  role       AuthRole @default(USER)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
+  sessions              Session[]
   password_reset_tokens PasswordResetToken[]
+  templates             Template[]
+  batches               Batch[]
+  documents             Document[]
+  exports               Export[]
 
-  @@index([email])
-  @@index([phone])
-  @@index([id])
   @@map("users")
+}
+
+/// One row per login. The JWT carries the session id; logout revokes it.
+model Session {
+  id         String    @id @default(uuid())
+  user_id    String
+  expires_at DateTime
+  revoked_at DateTime?
+  created_at DateTime  @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("sessions")
 }
 
 model PasswordResetToken {
@@ -64,18 +116,194 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
-model Document {
-  id         String       @id @default(uuid())
-  user_uuid  String
-  filename   String
-  mimetype   String
-  size       Int
-  url        String
-  path       String
-  type       DocumentType @default(LOGO)
-  created_at DateTime     @default(now())
+model Template {
+  id          String     @id @default(uuid())
+  user_id     String
+  name        String
+  description String?
+  date_format DateFormat @default(DD_MM_YYYY)
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
 
-  @@index([user_uuid])
-  @@index([id])
+  user    User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  columns TemplateColumn[]
+  batches Batch[]
+
+  @@index([user_id, updated_at])
+  @@map("templates")
+}
+
+model TemplateColumn {
+  id          String         @id @default(uuid())
+  template_id String
+  position    Int
+  name        String
+  type        ColumnType     @default(TEXT)
+  semantic    ColumnSemantic @default(GENERIC)
+  required    Boolean        @default(false)
+  description String?
+
+  template Template @relation(fields: [template_id], references: [id], onDelete: Cascade)
+
+  @@index([template_id, position])
+  @@map("template_columns")
+}
+
+/// A batch keeps a snapshot of its template's columns, so later template edits never change it.
+model Batch {
+  id                      String     @id @default(uuid())
+  user_id                 String
+  template_id             String?
+  template_name           String
+  columns                 Json
+  date_format             DateFormat @default(DD_MM_YYYY)
+  name                    String
+  processing_completed_at DateTime?
+  created_at              DateTime   @default(now())
+  updated_at              DateTime   @updatedAt
+
+  user      User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  template  Template?  @relation(fields: [template_id], references: [id], onDelete: SetNull)
+  documents Document[]
+  exports   Export[]
+
+  @@index([user_id, created_at])
+  @@index([template_id])
+  @@map("batches")
+}
+
+/// The job store for background processing: status + attempts + next_attempt_at drive the worker.
+model Document {
+  id                    String         @id @default(uuid())
+  batch_id              String
+  user_id               String
+  file_name             String
+  mime_type             String
+  file_type             String
+  size_bytes            Int
+  page_count            Int?
+  content_hash          String
+  status                DocumentStatus @default(UPLOADED)
+  attempts              Int            @default(0)
+  last_error            String?
+  needs_file            Boolean        @default(false)
+  next_attempt_at       DateTime?
+  processing_started_at DateTime?
+  text_extracted_at     DateTime?
+  processed_at          DateTime?
+  approved_at           DateTime?
+  issues                Json           @default("[]")
+  error_count           Int            @default(0)
+  warning_count         Int            @default(0)
+  missing_count         Int            @default(0)
+  low_confidence_count  Int            @default(0)
+  is_duplicate          Boolean        @default(false)
+  created_at            DateTime       @default(now())
+  updated_at            DateTime       @updatedAt
+
+  batch           Batch            @relation(fields: [batch_id], references: [id], onDelete: Cascade)
+  user            User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  pages           DocumentPage[]
+  fields          ExtractedField[]
+  extraction_runs ExtractionRun[]
+  changes         FieldChange[]
+
+  @@index([batch_id, created_at])
+  @@index([batch_id, status])
+  @@index([batch_id, content_hash])
+  @@index([status, next_attempt_at])
+  @@index([user_id])
   @@map("documents")
+}
+
+model DocumentPage {
+  id          String         @id @default(uuid())
+  document_id String
+  page_number Int
+  text        String
+  source      PageTextSource
+
+  document Document @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@unique([document_id, page_number])
+  @@map("document_pages")
+}
+
+/// Current value for one template column of one document. ai_value keeps what the AI returned.
+model ExtractedField {
+  id                String   @id @default(uuid())
+  document_id       String
+  column_key        String
+  ai_value          String?
+  value             String?
+  confidence        Float?
+  page_number       Int?
+  source_label      String?
+  mapping_uncertain Boolean  @default(false)
+  is_edited         Boolean  @default(false)
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  document Document @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@unique([document_id, column_key])
+  @@map("extracted_fields")
+}
+
+/// Every AI extraction is kept, so reprocessing never loses what was extracted before.
+model ExtractionRun {
+  id            String   @id @default(uuid())
+  document_id   String
+  model         String
+  template_name String
+  columns       Json
+  result        Json
+  input_tokens  Int?
+  output_tokens Int?
+  created_at    DateTime @default(now())
+
+  document Document @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@index([document_id, created_at])
+  @@map("extraction_runs")
+}
+
+/// Audit trail of value changes (AI and user).
+model FieldChange {
+  id          String            @id @default(uuid())
+  document_id String
+  batch_id    String
+  user_id     String?
+  column_key  String
+  column_name String
+  old_value   String?
+  new_value   String?
+  source      FieldChangeSource
+  created_at  DateTime          @default(now())
+
+  document Document @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@index([document_id, created_at])
+  @@index([batch_id, created_at])
+  @@map("field_changes")
+}
+
+/// An export is a snapshot of approved values; the Excel file is generated again on download.
+model Export {
+  id           String     @id @default(uuid())
+  batch_id     String
+  user_id      String
+  file_name    String
+  record_count Int
+  columns      Json
+  rows         Json
+  date_format  DateFormat
+  created_at   DateTime   @default(now())
+
+  batch Batch @relation(fields: [batch_id], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([batch_id, created_at])
+  @@index([user_id, created_at])
+  @@map("exports")
 }

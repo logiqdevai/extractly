@@ -1,21 +1,16 @@
-import { IsString, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { IsString, MaxLength, MinLength } from 'class-validator';
 
 export class ResetPasswordDto {
-    @ApiProperty({
-        description: 'Password reset token from email link',
-        example: 'a1b2c3d4e5f6...',
-    })
-    @IsString()
-    @MinLength(1)
-    token: string;
+  @ApiProperty({ description: 'Password reset token from the email link' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(256)
+  token: string;
 
-    @ApiProperty({
-        description: 'New password (minimum 6 characters)',
-        example: 'newpassword123',
-        minLength: 6,
-    })
-    @IsString()
-    @MinLength(6)
-    password: string;
+  @ApiProperty({ minLength: 8 })
+  @IsString()
+  @MinLength(8, { message: 'Password must be at least 8 characters' })
+  @MaxLength(128)
+  password: string;
 }

@@ -1,24 +1,43 @@
 export const ApiRoutes = {
-    health: {
-        prefix: "/health",
-    },
-    auth: {
-        email: {
-            login: "/auth/email/login",
-            register: "/auth/email/register",
-            refresh_token: "/auth/email/refresh-token",
-            admin_login_to_account: (account_uuid: string) => `/auth/email/${account_uuid}/admin-login`,
-            forgot_password: "/auth/forgot-password",
-            reset_password: "/auth/reset-password",
-            verify_email: "/auth/verify-email",
-            resend_verification_email: "/auth/resend-verification-email",
-        },
-    },
-    users: {
-        prefix: "/users",
-        me: "/users/me",
-    },
-    google_maps: {
-        timezone: "/google-maps/timezone",
-    },
-}
+  auth: {
+    login: "/auth/email/login",
+    register: "/auth/email/register",
+    me: "/auth/me",
+    logout: "/auth/logout",
+    forgot_password: "/auth/forgot-password",
+    reset_password: "/auth/reset-password",
+  },
+  dashboard: "/dashboard",
+  templates: {
+    root: "/templates",
+    import: "/templates/import",
+    column_suggestion: "/templates/column-suggestion",
+    detail: (id: string) => `/templates/${id}`,
+  },
+  batches: {
+    root: "/batches",
+    detail: (id: string) => `/batches/${id}`,
+    template: (id: string) => `/batches/${id}/template`,
+    validation: (id: string) => `/batches/${id}/validation`,
+    documents: (id: string) => `/batches/${id}/documents`,
+    approve: (id: string) => `/batches/${id}/approve`,
+    exports: (id: string) => `/batches/${id}/exports`,
+    events_token: (id: string) => `/batches/${id}/events/token`,
+    events: (id: string) => `/batches/${id}/events`,
+  },
+  documents: {
+    upload_limits: "/documents/upload-limits",
+    detail: (id: string) => `/documents/${id}`,
+    history: (id: string) => `/documents/${id}/history`,
+    field: (id: string, columnKey: string) => `/documents/${id}/fields/${columnKey}`,
+    approve: (id: string) => `/documents/${id}/approve`,
+    unapprove: (id: string) => `/documents/${id}/unapprove`,
+    retry: (id: string) => `/documents/${id}/retry`,
+    reextract: (id: string) => `/documents/${id}/reextract`,
+    file: (id: string) => `/documents/${id}/file`,
+  },
+  exports: {
+    root: "/exports",
+    download: (id: string) => `/exports/${id}/download`,
+  },
+} as const;

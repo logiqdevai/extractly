@@ -40,3 +40,6 @@ lerna-debug.log*
 /.env.staging
 /docker-compose.local.yml.env*
 /src/shared/config/gcs-key.json
+# Local development database (npm run db:local)
+/.local-db
+*.tsbuildinfo

@@ -1,54 +1,25 @@
-# 🚀 React Vite Starter
+# Extractly app
 
-A modern starter template for building React applications with **Vite**, **Shadcn**, **Tailwind CSS** and a set of tools for forms, state management, data fetching, and UI components.
-
----
-
-## 🔧 Core Technologies
-
-### ⚡ Framework & Tooling
-
-- **[React](https://react.dev/)** – Component-based UI library.
-- **[Vite](https://vitejs.dev/)** – Lightning-fast bundler and development server.
-- **[TypeScript](https://www.typescriptlang.org/)** – Static typing for safer code. Linting and code quality.
-- **[@vitejs/plugin-react](https://vitejs.dev/plugins/)** – React Fast Refresh & JSX optimizations.
-
-### 🎨 Styling & UI Components
-
-- **[shadcn/ui](https://ui.shadcn.com/)** – Beautifully designed components built with Radix primitives and Tailwind.
-- **[Tailwind CSS](https://tailwindcss.com/)** – Utility-first CSS framework.
-- **[lucide-react](https://lucide.dev/)** + **[@tabler/icons-react](https://tabler-icons.io/)** – Icon sets.
-- **[tw-animate-css](https://www.npmjs.com/package/tw-animate-css)** – Animate.css integration with Tailwind.
-
-### 📦 State & Data
-
-- **[Zustand](https://zustand-demo.pmnd.rs/)** – Lightweight state management.
-- **[TanStack Query](https://tanstack.com/query/v5)** – Data fetching, caching, and synchronization.
-- **[Axios](https://axios-http.com/)** – HTTP client for API requests.
-- **[uuid](https://github.com/uuidjs/uuid)** – Unique identifier generation.
-- **[date-fns](https://date-fns.org/)** – Modern date utility library.
-
-### 📝 Forms & Validation
-
-- **[react-hook-form](https://react-hook-form.com/)** – Performant form management.
-- **[zod](https://zod.dev/)** – Type-safe schema validation.
-
----
-
-## ⚙️ Development
-
-### Scripts
+React + Vite + shadcn/ui (Tailwind v4), TanStack Query, Zustand, react-hook-form + zod. See the [project README](../README.md) for setup.
 
 ```bash
-# Start development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
-
-# Lint code
+npm run dev      # http://localhost:5173, API from VITE_API_URL in .env
+npm test         # Vitest + Testing Library
 npm run lint
+npm run build
 ```
+
+Layout (rules in `AGENTS.md` and `.cursor/rules/`):
+
+- `src/features/<domain>`: data only (interfaces, services, hooks, schemas, utils). This includes the phone-scanner image processing in `features/documents/utils/scanner`.
+- `src/pages/<section>`: screens and their components:
+  - dashboard
+  - templates (list, editor, Excel import)
+  - batches: upload with scanner, live processing, review, export
+  - exports
+- `src/config`: API routes, the axios instance, environment, and dropdown labels.
+- `src/stores`:
+  - auth
+  - in-memory copies of uploaded files for the preview. These are never persisted.
+
+Works from 360 px wide phones to desktop.

@@ -1,40 +1,27 @@
 export const HealthCheckStatus = {
-    OK: 'ok',
-    DOWN: 'down',
-    NOT_CONFIGURED: 'not_configured',
+  OK: 'ok',
+  DOWN: 'down',
 } as const;
 
 export type HealthCheckStatusType =
-    (typeof HealthCheckStatus)[keyof typeof HealthCheckStatus];
+  (typeof HealthCheckStatus)[keyof typeof HealthCheckStatus];
 
 export const HealthServiceName = {
-    API: 'api',
-    POSTGRES: 'postgres',
-    REDIS: 'redis',
+  API: 'api',
+  POSTGRES: 'postgres',
 } as const;
 
-export type HealthServiceNameType =
-    (typeof HealthServiceName)[keyof typeof HealthServiceName];
-
 export interface HealthCheckResult {
-    status: HealthCheckStatusType;
-    ms?: number;
-    message?: string;
+  status: HealthCheckStatusType;
+  ms?: number;
+  message?: string;
 }
 
-export interface ApiHealthResponse {
-    service: typeof HealthServiceName.API;
-    status: typeof HealthCheckStatus.OK;
-    timestamp: string;
-    uptime_ms: number;
+export interface HealthResponse {
+  service: (typeof HealthServiceName)[keyof typeof HealthServiceName];
+  status: HealthCheckStatusType;
+  timestamp: string;
+  ms?: number;
+  uptime_ms?: number;
+  message?: string;
 }
-
-export interface ServiceHealthResponse {
-    service: typeof HealthServiceName.POSTGRES | typeof HealthServiceName.REDIS;
-    status: HealthCheckStatusType;
-    timestamp: string;
-    ms?: number;
-    message?: string;
-}
-
-export type HealthResponse = ApiHealthResponse | ServiceHealthResponse;

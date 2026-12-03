@@ -1,0 +1,140 @@
+import axiosInstance from "@/config/api/axios";
+import { ApiRoutes } from "@/config/api/routes";
+import { ServiceError } from "@/lib/api-error";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
+import type {
+  ApproveDocumentsDto,
+  DocumentDetail,
+  DocumentRow,
+  DocumentsQuery,
+  FieldChange,
+  UploadLimits,
+  UploadResult,
+} from "../interfaces/documents.interfaces";
+
+export const getUploadLimits = async (): Promise<UploadLimits> => {
+  try {
+    const response = await axiosInstance.get<UploadLimits>(ApiRoutes.documents.upload_limits);
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not load upload limits.");
+  }
+};
+
+/** Sends one group of files. Files go straight to the server's memory for reading and are never stored. */
+export const uploadDocuments = async (batchId: string, files: File[], onProgress?: (loaded: number) => void): Promise<UploadResult> => {
+  try {
+    const body = new FormData();
+    files.forEach((file) => body.append("files", file, file.name));
+    const response = await axiosInstance.post<UploadResult>(ApiRoutes.batches.documents(batchId), body, {
+      headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress: (event) => onProgress?.(event.loaded),
+    });
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "The upload failed. Please try again.");
+  }
+};
+
+export const getDocuments = async (batchId: string, query: DocumentsQuery): Promise<Paginated<DocumentRow>> => {
+  try {
+    const response = await axiosInstance.get<Paginated<DocumentRow>>(ApiRoutes.batches.documents(batchId), { params: query });
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not load documents.");
+  }
+};
+
+export const getDocument = async (id: string): Promise<DocumentDetail> => {
+  try {
+    const response = await axiosInstance.get<DocumentDetail>(ApiRoutes.documents.detail(id));
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not load the document.");
+  }
+};
+
+export const getDocumentHistory = async (id: string): Promise<Paginated<FieldChange>> => {
+  try {
+    const response = await axiosInstance.get<Paginated<FieldChange>>(ApiRoutes.documents.history(id), { params: { limit: 100 } });
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not load the change history.");
+  }
+};
+
+export const updateField = async (id: string, columnKey: string, value: string | null): Promise<DocumentDetail> => {
+  try {
+    const response = await axiosInstance.patch<DocumentDetail>(ApiRoutes.documents.field(id, columnKey), { value });
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not save the value.");
+  }
+};
+
+export const approveDocument = async (id: string): Promise<DocumentDetail> => {
+  try {
+    const response = await axiosInstance.post<DocumentDetail>(ApiRoutes.documents.approve(id));
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not approve the document.");
+  }
+};
+
+export const unapproveDocument = async (id: string): Promise<DocumentDetail> => {
+  try {
+    const response = await axiosInstance.post<DocumentDetail>(ApiRoutes.documents.unapprove(id));
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not undo the approval.");
+  }
+};
+
+export const approveDocuments = async (batchId: string, data: ApproveDocumentsDto): Promise<{ approved: number }> => {
+  try {
+    const response = await axiosInstance.post<{ approved: number }>(ApiRoutes.batches.approve(batchId), data);
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not approve the documents.");
+  }
+};
+
+export const retryDocument = async (id: string): Promise<DocumentDetail> => {
+  try {
+    const response = await axiosInstance.post<DocumentDetail>(ApiRoutes.documents.retry(id));
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not retry the document.");
+  }
+};
+
+export const reextractDocument = async (id: string): Promise<DocumentDetail> => {
+  try {
+    const response = await axiosInstance.post<DocumentDetail>(ApiRoutes.documents.reextract(id));
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not run the extraction again.");
+  }
+};
+
+/** Re-uploads the original file (same content) so its pages can be read again. */
+export const reuploadDocument = async (id: string, file: File): Promise<DocumentDetail> => {
+  try {
+    const body = new FormData();
+    body.append("file", file, file.name);
+    const response = await axiosInstance.post<DocumentDetail>(ApiRoutes.documents.file(id), body, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not upload the file.");
+  }
+};
+
+export const deleteDocument = async (id: string): Promise<void> => {
+  try {
+    await axiosInstance.delete(ApiRoutes.documents.detail(id));
+  } catch (error) {
+    throw new ServiceError(error, "Could not remove the document.");
+  }
+};

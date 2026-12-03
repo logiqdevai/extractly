@@ -1,24 +1,18 @@
-// src/modules/auth/dto/register-email.dto.ts
-
-import { IsEmail, IsString, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { normalizeEmail } from '../utils/auth.utils';
 
 export class RegisterEmailDto {
-    @ApiProperty({
-        description: 'User email address',
-        example: 'user@example.com',
-        format: 'email'
-    })
-    @IsEmail()
-    email: string;
+  @ApiProperty({ example: 'accountant@example.com', format: 'email' })
+  @Transform(normalizeEmail)
+  @IsEmail({}, { message: 'Enter a valid email address' })
+  @MaxLength(254)
+  email: string;
 
-    @ApiProperty({
-        description: 'User password (minimum 6 characters)',
-        example: 'password123',
-        minLength: 6
-    })
-    @IsString()
-    @MinLength(6)
-    password: string;
-
+  @ApiProperty({ example: 'a-strong-password', minLength: 8 })
+  @IsString()
+  @MinLength(8, { message: 'Password must be at least 8 characters' })
+  @MaxLength(128)
+  password: string;
 }

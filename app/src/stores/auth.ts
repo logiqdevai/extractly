@@ -1,54 +1,42 @@
 import type { LoggedInUser } from "@/features/user/interfaces/user.interface";
+import { Routes } from "@/routes/routes";
 import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
 
-interface UserStore extends LoggedInUser {
-    login(user: any): void;
-    logout(): void;
-    updateUser(user: any): void;
+interface AuthStore extends LoggedInUser {
+  login(user: LoggedInUser): void;
+  /** Clears the session; `redirect` sends the browser to the sign-in page. */
+  logout(redirect?: boolean): void;
 }
 
-const initialValues: UserStore = {
-    isLoggedIn: false,
-    user_uuid: null,
-    role: null,
-    full_name: "",
-    email: null,
-    access_token: null,
-    expires_in: null,
-    avatar: null,
-    login: () => { },
-    logout: () => { },
-    updateUser: () => { },
+const signedOut: LoggedInUser = {
+  isLoggedIn: false,
+  user_uuid: null,
+  role: null,
+  full_name: "",
+  email: null,
+  access_token: null,
+  expires_in: null,
 };
 
 const STORE_KEY = "auth";
 
-export const useAuthStore = create<UserStore>()(
-    devtools(
-        persist(
-            (set) => ({
-                ...initialValues,
-                login: (user: LoggedInUser) => {
-                    set((state) => ({
-                        ...state,
-                        ...user,
-                    }));
-                },
-                logout: () => {
-                    set(initialValues);
-                    localStorage.removeItem(STORE_KEY);
-                    window.location.href = "/auth/sign-in";
-                },
-                updateUser: async (user: Partial<LoggedInUser>) => {
-                    set((state) => ({ ...state, ...user }));
-                },
-            }),
-            {
-                name: STORE_KEY,
-            }
-        )
-    )
+export const useAuthStore = create<AuthStore>()(
+  devtools(
+    persist(
+      (set) => ({
+        ...signedOut,
+        login: (user) => set((state) => ({ ...state, ...user, isLoggedIn: true })),
+        logout: (redirect = true) => {
+          set(signedOut);
+          if (redirect && !window.location.pathname.startsWith(Routes.auth.root)) {
+            window.location.href = Routes.auth.sign_in;
+          }
+        },
+      }),
+      { name: STORE_KEY },
+    ),
+  ),
 );
 
 export const getAuthStoreState = () => useAuthStore.getState();

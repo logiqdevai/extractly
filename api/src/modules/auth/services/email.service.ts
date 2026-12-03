@@ -1,130 +1,76 @@
-import { Injectable, UnauthorizedException, ConflictException, BadRequestException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
+import { AuthRole, Prisma } from 'generated/prisma';
+import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { RegisterEmailDto } from '../dto/register-email.dto';
 import { LoginEmailDto } from '../dto/login-email.dto';
-import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import * as bcrypt from 'bcrypt';
-import { CreateJwtService } from '@/shared/utils/jwt/jwt.service';
-import { AuthRoles } from '../interfaces/auth.interface';
-import { WaitlistDto } from '../dto/waitlist.dto';
-import { ResendMailService } from '@/integrations/notifications/resend/services/mail.service';
-import { EmailConfig } from '@/shared/constants/email';
+import { SessionService } from './session.service';
+import type { AuthResult, PublicUser } from '../interfaces/auth.interface';
+
+export const BCRYPT_ROUNDS = 10;
 
 @Injectable()
 export class EmailAuthService {
-    constructor(
-        private readonly prisma: PrismaService,
-        private readonly jwtService: CreateJwtService,
-        private readonly mailService: ResendMailService,
-    ) { }
+  // Compared against when the email is unknown, so response time doesn't reveal which emails exist.
+  private readonly dummyHash = bcrypt.hashSync(
+    'extractly-timing-guard',
+    BCRYPT_ROUNDS,
+  );
 
-    async registerWithEmail(dto: RegisterEmailDto) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly sessions: SessionService,
+  ) {}
 
-        try {
-            const existingUser = await this.prisma.user.findUnique({
-                where: {
-                    email: dto.email,
-                },
-            });
+  async registerWithEmail(dto: RegisterEmailDto): Promise<AuthResult> {
+    const hashedPassword = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
 
-            if (existingUser) {
-                throw new ConflictException('User with this email already exists');
-            }
+    try {
+      const user = await this.prisma.user.create({
+        data: {
+          email: dto.email,
+          password: hashedPassword,
+          role: AuthRole.USER,
+        },
+      });
+      return await this.sessions.issue(user);
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'An account with this email already exists',
+        );
+      }
+      throw error;
+    }
+  }
 
-            const hashedPassword = await bcrypt.hash(dto.password, 10);
+  async loginWithEmail(dto: LoginEmailDto): Promise<AuthResult> {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
+    const passwordMatches = await bcrypt.compare(
+      dto.password,
+      user?.password || this.dummyHash,
+    );
 
-            const user = await this.prisma.user.create({
-                data: {
-                    email: dto.email,
-                    password: hashedPassword,
-                    role: AuthRoles.USER,
-                },
-            });
-
-            const token = await this.jwtService.signToken({
-                id: user.id,
-                role: user.role,
-            });
-
-            const expires_in = this.jwtService.getExpirationTime(token);
-
-            delete user.password;
-
-            return { access_token: token, expires_in: expires_in, user: user };
-        } catch (error) {
-            console.log(error);
-            throw new BadRequestException(error.message);
-        }
+    if (!user || !user.password || !passwordMatches) {
+      throw new UnauthorizedException('Incorrect email or password');
     }
 
-    async loginWithEmail(dto: LoginEmailDto) {
+    return this.sessions.issue(user);
+  }
 
-        try {
-            const user = await this.prisma.user.findUnique({
-                where: {
-                    email: dto.email,
-                },
-            });
-
-            if (!user) {
-                throw new UnauthorizedException('Invalid credentials');
-            }
-
-            const password_match = await bcrypt.compare(dto.password, user.password);
-
-            if (!password_match) {
-                throw new UnauthorizedException('Invalid credentials');
-            }
-
-            const token = await this.jwtService.signToken({
-                id: user.id,
-                role: user.role,
-            });
-
-            const expires_in = this.jwtService.getExpirationTime(token);
-
-            delete user.password;
-
-            return { access_token: token, expires_in: expires_in, user: user };
-        } catch (error) {
-            throw new BadRequestException(error.message);
-        }
-
-    }
-
-    async waitlist(dto: WaitlistDto) {
-
-        try {
-            const existingUser = await this.prisma.user.findUnique({
-                where: {
-                    email: dto.email,
-                },
-            });
-
-            if (existingUser) {
-                return { message: 'You are already in the waitlist', code: 'WAITLIST_ALREADY_EXISTS' };
-            }
-
-            const user = await this.prisma.user.create({
-                data: {
-                    email: dto.email,
-                    password: '',
-                    role: AuthRoles.USER,
-                },
-            });
-
-            await this.mailService.sendEmail({
-                to: dto.email,
-                from: EmailConfig.email_addresses.alert,
-                subject: EmailConfig.templates.waitlist.subject,
-                template_id: EmailConfig.templates.waitlist.template_id,
-            });
-
-
-            return { message: 'You have been successfully added to the waitlist', code: 'WAITLIST_SUCCESS' };
-
-        } catch (error) {
-            throw new BadRequestException('Failed to waitlist user', error.message);
-        }
-    }
-
+  async me(userId: string): Promise<PublicUser> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    return this.sessions.toPublicUser(user);
+  }
 }

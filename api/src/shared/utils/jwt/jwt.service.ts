@@ -1,42 +1,40 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import type { StringValue } from 'ms';
+import { typedConfig } from '@/shared/config/app-config';
 
 @Injectable()
 export class CreateJwtService {
-    private secret: string;
-    private expiration: string;
+  private readonly secret: string;
+  private readonly expiration: string;
 
-    constructor(
-        private jwt: JwtService,
-        private config: ConfigService,
-    ) {
-        this.secret = this.config.get('JWT_SECRET');
-        this.expiration = this.config.get('JWT_EXPIRATION_TIME');
+  constructor(
+    private readonly jwt: JwtService,
+    config: ConfigService,
+  ) {
+    const typed = typedConfig(config);
+    this.secret = typed.get('JWT_SECRET', { infer: true });
+    this.expiration = typed.get('JWT_EXPIRATION_TIME', { infer: true });
+  }
+
+  signToken(payload: object, expiresIn?: string | number): Promise<string> {
+    return this.jwt.signAsync(payload, {
+      expiresIn: (expiresIn ?? this.expiration) as StringValue | number,
+      secret: this.secret,
+    });
+  }
+
+  async verifyToken<T extends object>(token: string): Promise<T> {
+    try {
+      return await this.jwt.verifyAsync<T>(token, { secret: this.secret });
+    } catch {
+      throw new UnauthorizedException('Invalid or expired token');
     }
+  }
 
-    async signToken(payload: any): Promise<string> {
-
-
-        const token = await this.jwt.signAsync(payload, {
-            expiresIn: this.expiration as any,
-            secret: this.secret,
-        });
-
-        return token;
-    }
-
-    async verifyToken(token: string): Promise<any> {
-        try {
-            return this.jwt.verifyAsync(token, { secret: this.secret });
-        } catch (error) {
-            throw new UnauthorizedException('Invalid token');
-        }
-    }
-
-    getExpirationTime(token: string): number {
-        const decoded = this.jwt.decode(token);
-        return decoded.exp;
-
-    }
+  getExpirationTime(token: string): number {
+    const decoded = this.jwt.decode<{ exp: number }>(token);
+    return decoded.exp;
+  }
 }

@@ -1,106 +1,122 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { createHash, randomBytes } from 'crypto';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { ResendMailService } from '@/integrations/notifications/resend/services/mail.service';
-import { EmailConfig } from '@/shared/constants/email';
-import { AppUrls } from '@/shared/config/app-urls';
+import { EmailTemplates } from '@/integrations/notifications/resend/interfaces/mail.interfaces';
+import { ConfigService } from '@nestjs/config';
+import { typedConfig } from '@/shared/config/app-config';
 import { ForgotPasswordDto } from '../dto/forgot-password.dto';
 import { ResetPasswordDto } from '../dto/reset-password.dto';
+import { SessionService } from './session.service';
+import { BCRYPT_ROUNDS } from './email.service';
+import type { MessageResult } from '../interfaces/auth.interface';
 
 const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000;
 
 @Injectable()
 export class PasswordService {
-    constructor(
-        private readonly prisma: PrismaService,
-        private readonly mailService: ResendMailService,
-    ) { }
+  private readonly logger = new Logger(PasswordService.name);
 
-    async forgotPassword(dto: ForgotPasswordDto) {
-        const user = await this.prisma.user.findUnique({
-            where: { email: dto.email },
-        });
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailService: ResendMailService,
+    private readonly sessions: SessionService,
+    private readonly config: ConfigService,
+  ) {}
 
-        if (user && user.password) {
-            const token = randomBytes(32).toString('hex');
-            const tokenHash = this.hashToken(token);
-            const expiresAt = new Date(Date.now() + RESET_TOKEN_EXPIRY_MS);
+  async forgotPassword(dto: ForgotPasswordDto): Promise<MessageResult> {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
 
-            await this.prisma.passwordResetToken.updateMany({
-                where: {
-                    user_uuid: user.id,
-                    used_at: null,
-                },
-                data: {
-                    used_at: new Date(),
-                },
-            });
+    if (user) {
+      const token = randomBytes(32).toString('hex');
 
-            await this.prisma.passwordResetToken.create({
-                data: {
-                    token_hash: tokenHash,
-                    user_uuid: user.id,
-                    expires_at: expiresAt,
-                },
-            });
+      await this.prisma.$transaction([
+        this.prisma.passwordResetToken.updateMany({
+          where: { user_uuid: user.id, used_at: null },
+          data: { used_at: new Date() },
+        }),
+        this.prisma.passwordResetToken.create({
+          data: {
+            token_hash: this.hashToken(token),
+            user_uuid: user.id,
+            expires_at: new Date(Date.now() + RESET_TOKEN_EXPIRY_MS),
+          },
+        }),
+      ]);
 
-            setImmediate(async () => {
-                try {
-                    await this.mailService.sendEmail({
-                        to: user.email,
-                        from: EmailConfig.email_addresses.alert,
-                        subject: EmailConfig.templates.password_reset.subject,
-                        template_id: EmailConfig.templates.password_reset.template_id,
-                        dynamic_template_data: {
-                            resetUrl: AppUrls.resetPassword(token),
-                        },
-                    });
-                } catch { }
-            });
-        }
-
-        return {
-            message: 'If an account with that email exists, a password reset link has been sent.',
-        };
+      setImmediate(() => {
+        this.mailService
+          .sendEmail({
+            to: user.email,
+            subject: 'Reset your Extractly password',
+            template_id: EmailTemplates.PASSWORD_RESET,
+            dynamic_template_data: { resetUrl: this.resetUrl(token) },
+          })
+          .then(() =>
+            this.logger.log({
+              event: 'auth.password_reset_email_sent',
+              user_id: user.id,
+            }),
+          )
+          .catch(() =>
+            this.logger.error({
+              event: 'auth.password_reset_email_failed',
+              user_id: user.id,
+            }),
+          );
+      });
     }
 
-    async resetPassword(dto: ResetPasswordDto) {
-        const tokenHash = this.hashToken(dto.token);
+    return {
+      message:
+        'If an account with that email exists, we sent a link to reset the password.',
+    };
+  }
 
-        const resetToken = await this.prisma.passwordResetToken.findUnique({
-            where: { token_hash: tokenHash },
-        });
+  async resetPassword(dto: ResetPasswordDto): Promise<MessageResult> {
+    const resetToken = await this.prisma.passwordResetToken.findUnique({
+      where: { token_hash: this.hashToken(dto.token) },
+    });
 
-        if (!resetToken || resetToken.used_at || resetToken.expires_at < new Date()) {
-            throw new BadRequestException('Invalid or expired reset token');
-        }
-
-        const hashedPassword = await bcrypt.hash(dto.password, 10);
-
-        await this.prisma.$transaction([
-            this.prisma.user.update({
-                where: { id: resetToken.user_uuid },
-                data: { password: hashedPassword },
-            }),
-            this.prisma.passwordResetToken.update({
-                where: { id: resetToken.id },
-                data: { used_at: new Date() },
-            }),
-            this.prisma.passwordResetToken.updateMany({
-                where: {
-                    user_uuid: resetToken.user_uuid,
-                    used_at: null,
-                    id: { not: resetToken.id },
-                },
-                data: { used_at: new Date() },
-            }),
-        ]);
-
-        return { message: 'Password has been reset successfully' };
+    if (
+      !resetToken ||
+      resetToken.used_at ||
+      resetToken.expires_at < new Date()
+    ) {
+      throw new BadRequestException(
+        'This reset link is invalid or has expired. Request a new one.',
+      );
     }
 
-    private hashToken(token: string): string {
-        return createHash('sha256').update(token).digest('hex');
-    }
+    const hashedPassword = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: resetToken.user_uuid },
+        data: { password: hashedPassword },
+      }),
+      this.prisma.passwordResetToken.updateMany({
+        where: { user_uuid: resetToken.user_uuid, used_at: null },
+        data: { used_at: new Date() },
+      }),
+    ]);
+    // A reset signs the user out everywhere.
+    await this.sessions.revokeAll(resetToken.user_uuid);
+
+    return { message: 'Your password has been reset. You can now sign in.' };
+  }
+
+  private resetUrl(token: string): string {
+    const appUrl =
+      typedConfig(this.config).get('APP_URL', { infer: true }) ??
+      'http://localhost:5173';
+    return `${appUrl.replace(/\/$/, '')}/auth/reset-password?token=${encodeURIComponent(token)}`;
+  }
+
+  private hashToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
+  }
 }

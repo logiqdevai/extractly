@@ -123,11 +123,18 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
 exports.Prisma.UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
-  phone: 'phone',
   password: 'password',
   role: 'role',
   created_at: 'created_at',
   updated_at: 'updated_at'
+};
+
+exports.Prisma.SessionScalarFieldEnum = {
+  id: 'id',
+  user_id: 'user_id',
+  expires_at: 'expires_at',
+  revoked_at: 'revoked_at',
+  created_at: 'created_at'
 };
 
 exports.Prisma.PasswordResetTokenScalarFieldEnum = {
@@ -139,21 +146,136 @@ exports.Prisma.PasswordResetTokenScalarFieldEnum = {
   created_at: 'created_at'
 };
 
+exports.Prisma.TemplateScalarFieldEnum = {
+  id: 'id',
+  user_id: 'user_id',
+  name: 'name',
+  description: 'description',
+  date_format: 'date_format',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+};
+
+exports.Prisma.TemplateColumnScalarFieldEnum = {
+  id: 'id',
+  template_id: 'template_id',
+  position: 'position',
+  name: 'name',
+  type: 'type',
+  semantic: 'semantic',
+  required: 'required',
+  description: 'description'
+};
+
+exports.Prisma.BatchScalarFieldEnum = {
+  id: 'id',
+  user_id: 'user_id',
+  template_id: 'template_id',
+  template_name: 'template_name',
+  columns: 'columns',
+  date_format: 'date_format',
+  name: 'name',
+  processing_completed_at: 'processing_completed_at',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+};
+
 exports.Prisma.DocumentScalarFieldEnum = {
   id: 'id',
-  user_uuid: 'user_uuid',
-  filename: 'filename',
-  mimetype: 'mimetype',
-  size: 'size',
-  url: 'url',
-  path: 'path',
-  type: 'type',
+  batch_id: 'batch_id',
+  user_id: 'user_id',
+  file_name: 'file_name',
+  mime_type: 'mime_type',
+  file_type: 'file_type',
+  size_bytes: 'size_bytes',
+  page_count: 'page_count',
+  content_hash: 'content_hash',
+  status: 'status',
+  attempts: 'attempts',
+  last_error: 'last_error',
+  needs_file: 'needs_file',
+  next_attempt_at: 'next_attempt_at',
+  processing_started_at: 'processing_started_at',
+  text_extracted_at: 'text_extracted_at',
+  processed_at: 'processed_at',
+  approved_at: 'approved_at',
+  issues: 'issues',
+  error_count: 'error_count',
+  warning_count: 'warning_count',
+  missing_count: 'missing_count',
+  low_confidence_count: 'low_confidence_count',
+  is_duplicate: 'is_duplicate',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+};
+
+exports.Prisma.DocumentPageScalarFieldEnum = {
+  id: 'id',
+  document_id: 'document_id',
+  page_number: 'page_number',
+  text: 'text',
+  source: 'source'
+};
+
+exports.Prisma.ExtractedFieldScalarFieldEnum = {
+  id: 'id',
+  document_id: 'document_id',
+  column_key: 'column_key',
+  ai_value: 'ai_value',
+  value: 'value',
+  confidence: 'confidence',
+  page_number: 'page_number',
+  source_label: 'source_label',
+  mapping_uncertain: 'mapping_uncertain',
+  is_edited: 'is_edited',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+};
+
+exports.Prisma.ExtractionRunScalarFieldEnum = {
+  id: 'id',
+  document_id: 'document_id',
+  model: 'model',
+  template_name: 'template_name',
+  columns: 'columns',
+  result: 'result',
+  input_tokens: 'input_tokens',
+  output_tokens: 'output_tokens',
+  created_at: 'created_at'
+};
+
+exports.Prisma.FieldChangeScalarFieldEnum = {
+  id: 'id',
+  document_id: 'document_id',
+  batch_id: 'batch_id',
+  user_id: 'user_id',
+  column_key: 'column_key',
+  column_name: 'column_name',
+  old_value: 'old_value',
+  new_value: 'new_value',
+  source: 'source',
+  created_at: 'created_at'
+};
+
+exports.Prisma.ExportScalarFieldEnum = {
+  id: 'id',
+  batch_id: 'batch_id',
+  user_id: 'user_id',
+  file_name: 'file_name',
+  record_count: 'record_count',
+  columns: 'columns',
+  rows: 'rows',
+  date_format: 'date_format',
   created_at: 'created_at'
 };
 
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
+};
+
+exports.Prisma.JsonNullValueInput = {
+  JsonNull: Prisma.JsonNull
 };
 
 exports.Prisma.QueryMode = {
@@ -165,6 +287,12 @@ exports.Prisma.NullsOrder = {
   first: 'first',
   last: 'last'
 };
+
+exports.Prisma.JsonNullValueFilter = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull,
+  AnyNull: Prisma.AnyNull
+};
 exports.AuthRole = exports.$Enums.AuthRole = {
   USER: 'USER',
   ADMIN: 'ADMIN',
@@ -172,21 +300,70 @@ exports.AuthRole = exports.$Enums.AuthRole = {
   SUPPORT: 'SUPPORT'
 };
 
-exports.DocumentType = exports.$Enums.DocumentType = {
-  LOGO: 'LOGO',
-  BANNER: 'BANNER',
-  IMAGE: 'IMAGE',
-  VIDEO: 'VIDEO',
-  AUDIO: 'AUDIO',
-  PDF: 'PDF',
-  DOCUMENT: 'DOCUMENT',
-  OTHER: 'OTHER'
+exports.DateFormat = exports.$Enums.DateFormat = {
+  DD_MM_YYYY: 'DD_MM_YYYY',
+  MM_DD_YYYY: 'MM_DD_YYYY',
+  YYYY_MM_DD: 'YYYY_MM_DD'
+};
+
+exports.ColumnType = exports.$Enums.ColumnType = {
+  TEXT: 'TEXT',
+  NUMBER: 'NUMBER',
+  AMOUNT: 'AMOUNT',
+  DATE: 'DATE',
+  PERCENTAGE: 'PERCENTAGE'
+};
+
+exports.ColumnSemantic = exports.$Enums.ColumnSemantic = {
+  GENERIC: 'GENERIC',
+  DOCUMENT_DATE: 'DOCUMENT_DATE',
+  DUE_DATE: 'DUE_DATE',
+  INVOICE_NUMBER: 'INVOICE_NUMBER',
+  SUPPLIER_NAME: 'SUPPLIER_NAME',
+  SUPPLIER_VAT: 'SUPPLIER_VAT',
+  CUSTOMER_NAME: 'CUSTOMER_NAME',
+  CUSTOMER_VAT: 'CUSTOMER_VAT',
+  NET_AMOUNT: 'NET_AMOUNT',
+  VAT_AMOUNT: 'VAT_AMOUNT',
+  TOTAL_AMOUNT: 'TOTAL_AMOUNT',
+  VAT_RATE: 'VAT_RATE',
+  CURRENCY: 'CURRENCY',
+  DESCRIPTION: 'DESCRIPTION'
+};
+
+exports.DocumentStatus = exports.$Enums.DocumentStatus = {
+  UPLOADED: 'UPLOADED',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  NEEDS_REVIEW: 'NEEDS_REVIEW',
+  FAILED: 'FAILED'
+};
+
+exports.PageTextSource = exports.$Enums.PageTextSource = {
+  TEXT_LAYER: 'TEXT_LAYER',
+  OCR: 'OCR',
+  SPREADSHEET: 'SPREADSHEET'
+};
+
+exports.FieldChangeSource = exports.$Enums.FieldChangeSource = {
+  AI_EXTRACTION: 'AI_EXTRACTION',
+  AI_REEXTRACTION: 'AI_REEXTRACTION',
+  USER_EDIT: 'USER_EDIT'
 };
 
 exports.Prisma.ModelName = {
   User: 'User',
+  Session: 'Session',
   PasswordResetToken: 'PasswordResetToken',
-  Document: 'Document'
+  Template: 'Template',
+  TemplateColumn: 'TemplateColumn',
+  Batch: 'Batch',
+  Document: 'Document',
+  DocumentPage: 'DocumentPage',
+  ExtractedField: 'ExtractedField',
+  ExtractionRun: 'ExtractionRun',
+  FieldChange: 'FieldChange',
+  Export: 'Export'
 };
 
 /**

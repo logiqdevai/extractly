@@ -1,34 +1,23 @@
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from "@/components/ui/sidebar";
+import { Link } from "react-router-dom";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail, useSidebar } from "@/components/ui/sidebar";
+import { Wordmark } from "@/components/ui/wordmark";
 import { NavGroup } from "@/components/layout/nav-group";
 import { NavUser } from "@/components/layout/nav-user";
-import { TeamSwitcher } from "@/components/layout/team-switcher";
+import { Routes } from "@/routes/routes";
 import { sidebarData } from "./data/sidebar-data";
-import { RoleTypes, type RoleType } from "@/features/user/interfaces/user.interface";
-import { useAuthStore } from "@/stores/auth";
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { role } = useAuthStore();
-  
-  const navGroups = sidebarData.navGroups.filter((group) => {
-    if (!group.access) {
-      return true;
-    }
-
-    if (!role) {
-      return false;
-    }
-
-    return group.access.includes(role as RoleType) || role === RoleTypes.SUPER_ADMIN;
-  });
-
+export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
+  const { state, isMobile } = useSidebar();
   return (
-    <Sidebar collapsible="icon" variant="floating" {...props}>
-      <SidebarHeader>
-        <TeamSwitcher teams={sidebarData.teams} />
+    <Sidebar collapsible="icon" {...props}>
+      <SidebarHeader className="h-16 justify-center px-3">
+        <Link to={Routes.dashboard} aria-label="Extractly home" className="rounded-md focus-visible:outline-2">
+          <Wordmark compact={state === "collapsed" && !isMobile} />
+        </Link>
       </SidebarHeader>
       <SidebarContent>
-        {navGroups.map((props) => (
-          <NavGroup key={props.title} {...props} />
+        {sidebarData.navGroups.map((group) => (
+          <NavGroup key={group.title} {...group} />
         ))}
       </SidebarContent>
       <SidebarFooter>

@@ -1,47 +1,41 @@
-import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
-import { EmailConfig } from '@/shared/config/email';
-import { CreateEmail, EmailFromAddress, EmailTemplate } from '../interfaces/mail.interfaces';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { typedConfig } from '@/shared/config/app-config';
+import { CreateEmail } from '../interfaces/mail.interfaces';
 import { ResendConfig } from './resend.config';
 import { TemplateService } from '../utils/templates.utils';
 
 @Injectable()
 export class ResendAdapter {
-  private readonly logger = new Logger(ResendAdapter.name);
-  private readonly emailFromAddresses: EmailFromAddress;
+  private readonly defaultFrom: string;
 
   constructor(
     private readonly resendConfig: ResendConfig,
     private readonly templateService: TemplateService,
+    config: ConfigService,
   ) {
-    this.emailFromAddresses = EmailConfig.email_addresses;
+    this.defaultFrom = typedConfig(config).get('MAIL_FROM', { infer: true });
   }
 
-  public async sendEmail(createEmail: CreateEmail) {
-    try {
-      const resendClient = this.resendConfig.getResendClient();
-      let html = createEmail.html;
-
-      if (createEmail.template_id) {
-        html = await this.templateService.renderTemplate(
-          createEmail.template_id as EmailTemplate,
+  async sendEmail(createEmail: CreateEmail): Promise<void> {
+    const resendClient = this.resendConfig.getResendClient();
+    const html = createEmail.template_id
+      ? this.templateService.renderTemplate(
+          createEmail.template_id,
           createEmail.dynamic_template_data ?? {},
-        );
-      }
+        )
+      : createEmail.html;
 
-      return await resendClient.emails.send({
-        from: createEmail.from || this.emailFromAddresses.confirmation,
-        to: createEmail.to,
-        subject: createEmail.subject,
-        text: createEmail.text,
-        html,
-        cc: createEmail.cc,
-        bcc: createEmail.bcc,
-        replyTo: createEmail.replyTo,
-        headers: createEmail.headers,
-      });
-    } catch (error) {
-      this.logger.error(error);
-      throw new InternalServerErrorException('Failed to send email with Resend');
+    const { error } = await resendClient.emails.send({
+      from: createEmail.from || this.defaultFrom,
+      to: createEmail.to,
+      subject: createEmail.subject,
+      text: createEmail.text ?? '',
+      html,
+    });
+
+    if (error) {
+      throw new Error(`Resend rejected the email: ${error.name}`);
     }
   }
 }

@@ -1,4 +1,8 @@
-import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { CreateEmail } from '../interfaces/mail.interfaces';
 import { ResendAdapter } from '../resend/resend.adapter';
 
@@ -8,22 +12,16 @@ export class ResendMailService {
 
   constructor(private readonly resendAdapter: ResendAdapter) {}
 
-  public async sendEmail(createEmail: CreateEmail) {
+  async sendEmail(createEmail: CreateEmail): Promise<void> {
     try {
-      return await this.resendAdapter.sendEmail(createEmail);
+      await this.resendAdapter.sendEmail(createEmail);
     } catch (error) {
-      this.logger.error(error);
-      throw new InternalServerErrorException('Failed to send email with Resend');
-    }
-  }
-
-  public async sendBulkEmails(createEmails: CreateEmail[]) {
-    try {
-      const promises = createEmails.map(async (createEmail) => this.sendEmail(createEmail));
-      return await Promise.all(promises);
-    } catch (error) {
-      this.logger.error(error);
-      throw new InternalServerErrorException('Failed to send bulk emails with Resend');
+      this.logger.error({
+        event: 'mail.send_failed',
+        template: createEmail.template_id,
+        reason: error instanceof Error ? error.message : 'unknown',
+      });
+      throw new InternalServerErrorException('Failed to send email');
     }
   }
 }

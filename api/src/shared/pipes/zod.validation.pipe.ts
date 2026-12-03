@@ -1,24 +1,21 @@
-import { Injectable, PipeTransform, BadRequestException } from '@nestjs/common';
-import { ZodSchema, ZodError } from 'zod';
+import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
+import type { ZodType } from 'zod';
 
 @Injectable()
-export class ZodValidationPipe implements PipeTransform {
-    constructor(private readonly schema: ZodSchema) { }
+export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
+  constructor(private readonly schema: ZodType<T>) {}
 
-    transform(value: any) {
-        try {
-            return this.schema.parse(value);
-        } catch (error) {
-            if (error instanceof ZodError) {
-                throw new BadRequestException({
-                    message: 'Validation failed for query parameters',
-                    errors: error.issues.map((err) => ({
-                        field: err.path.join('.'),
-                        message: err.message,
-                    })),
-                });
-            }
-            throw new BadRequestException('Invalid query parameters');
-        }
+  transform(value: unknown): T {
+    const result = this.schema.safeParse(value);
+    if (!result.success) {
+      throw new BadRequestException({
+        message: 'Invalid query parameters',
+        errors: result.error.issues.map((issue) => ({
+          field: issue.path.join('.'),
+          message: issue.message,
+        })),
+      });
     }
+    return result.data;
+  }
 }

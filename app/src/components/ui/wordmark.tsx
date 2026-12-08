@@ -6,7 +6,7 @@ interface WordmarkProps {
   compact?: boolean;
 }
 
-/** Extractly wordmark: a coral tile with an "E" and the name set in the display serif. */
+/** Extractly wordmark: a navy tile with an "E" and the name set in the display serif. */
 export function Wordmark({ className, compact = false }: WordmarkProps) {
   return (
     <span className={cn("inline-flex items-center gap-2 text-ink", className)}>

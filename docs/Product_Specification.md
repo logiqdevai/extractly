@@ -187,7 +187,7 @@ Scanning should support:
 * Image enhancement.
 * Multiple pages.
 
-A multi-page document should remain a single document.
+A multi-page document stays a single document in the app (one file, one preview), but a file can contain **many records**: a PDF or scan holding several invoices, or a spreadsheet/CSV register with one invoice per line. Every record becomes its own row in the review table (named like `file.pdf · record 3` or `file.xlsx · row 3`) and is validated, approved and exported like any other row. Spreadsheets whose headers match the template columns are mapped directly without AI; everything else is split by the AI.
 
 ---
 

@@ -1,4 +1,4 @@
-import { ColumnSemantic, ColumnType } from 'generated/prisma';
+import { ColumnType } from 'generated/prisma';
 import type { SupportedFileType } from '@/shared/utils/files/file-type.utils';
 import {
   type CellValue,
@@ -11,7 +11,10 @@ import {
   parseDate,
   parseNumber,
 } from '@/shared/utils/values/value-parsing.utils';
-import { suggestColumn } from '@/shared/utils/values/column-detection.utils';
+import {
+  suggestColumn,
+  typeForSemantic,
+} from '@/shared/utils/values/column-detection.utils';
 import type {
   TemplateDraft,
   TemplateDraftColumn,
@@ -123,11 +126,10 @@ export function readTemplateFromSpreadsheet(
     const name = uniqueName(rawName.slice(0, 100), used);
     const suggestion = suggestColumn(name);
     const inferred = inferType(dataRows.map((row) => row[index] ?? null));
+    // A recognised meaning fixes the type (dates, amounts, and text identifiers such as VAT numbers);
+    // only generic columns are typed from their sample values.
     const type =
-      suggestion.semantic !== ColumnSemantic.GENERIC &&
-      suggestion.type !== ColumnType.TEXT
-        ? suggestion.type
-        : (inferred ?? suggestion.type);
+      typeForSemantic(suggestion.semantic) ?? inferred ?? suggestion.type;
     columns.push({
       name,
       type,

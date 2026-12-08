@@ -9,7 +9,13 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { randomUUID } from 'crypto';
-import { DocumentStatus, FieldChangeSource, Prisma } from 'generated/prisma';
+import {
+  type DateFormat,
+  DocumentStatus,
+  FieldChangeSource,
+  PageTextSource,
+  Prisma,
+} from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import {
   FileBufferStore,
@@ -29,9 +35,16 @@ import {
   DOCUMENT_FILE_TYPES,
   detectFileType,
   sanitizeFileName,
+  SPREADSHEET_FILE_TYPES,
   sha256,
   type DetectedFile,
 } from '@/shared/utils/files/file-type.utils';
+import {
+  MAX_ROWS_PER_FILE,
+  splitSpreadsheet,
+  SpreadsheetTooLargeError,
+  type SpreadsheetSplit,
+} from './utils/spreadsheet-rows.utils';
 import { normalizeValue } from '@/shared/utils/values/value-parsing.utils';
 import { BatchesService } from '@/modules/batches/services/batches.service';
 import { BatchEventsService } from '@/modules/batches/services/batch-events.service';
@@ -208,8 +221,45 @@ export class DocumentsService {
           document_id: null,
           duplicate_of: null,
           error: UNSUPPORTED_FILE,
+          row_count: 0,
         });
         continue;
+      }
+
+      // A spreadsheet whose headers match the template becomes one review row per data row, mapped
+      // directly (no AI). Anything else falls through to the one-document path below.
+      if (SPREADSHEET_FILE_TYPES.includes(file.detected.file_type)) {
+        const split = this.trySplitSpreadsheet(batch, file, results);
+        if (split === 'rejected') continue;
+        if (split) {
+          try {
+            const ids = await this.createSpreadsheetRows(
+              userId,
+              batch.id,
+              file,
+              file.detected,
+              split,
+            );
+            results.push({
+              file_name: file.file_name,
+              outcome: UploadOutcomes.CREATED,
+              document_id: ids[0] ?? null,
+              duplicate_of: null,
+              error: null,
+              row_count: ids.length,
+            });
+          } catch {
+            results.push({
+              file_name: file.file_name,
+              outcome: UploadOutcomes.REJECTED,
+              document_id: null,
+              duplicate_of: null,
+              error: 'This file could not be saved. Please try again.',
+              row_count: 0,
+            });
+          }
+          continue;
+        }
       }
 
       const waiting = existing.find(
@@ -235,6 +285,7 @@ export class DocumentsService {
             document_id: waiting.id,
             duplicate_of: null,
             error: null,
+            row_count: 1,
           });
           continue;
         }
@@ -265,6 +316,7 @@ export class DocumentsService {
           document_id: documentId,
           duplicate_of: seenHashes.get(file.hash) ?? null,
           error: null,
+          row_count: 1,
         });
         if (!seenHashes.has(file.hash)) seenHashes.set(file.hash, documentId);
       } catch (error) {
@@ -278,15 +330,20 @@ export class DocumentsService {
           document_id: null,
           duplicate_of: null,
           error: message,
+          row_count: 0,
         });
       }
     }
 
-    const created = results.filter(
-      (result) => result.outcome === UploadOutcomes.CREATED,
-    ).length;
+    const created = results
+      .filter((result) => result.outcome === UploadOutcomes.CREATED)
+      .reduce((sum, result) => sum + result.row_count, 0);
     const reattachedCount = results.filter(
       (result) => result.outcome === UploadOutcomes.REATTACHED,
+    ).length;
+
+    const rejectedCount = results.filter(
+      (result) => result.outcome === UploadOutcomes.REJECTED,
     ).length;
 
     if (created + reattachedCount > 0) {
@@ -300,7 +357,9 @@ export class DocumentsService {
         added: created,
       });
       await this.events.emitProgress(userId, batch.id);
-      if (results.some((result) => result.duplicate_of)) {
+      if (
+        results.some((result) => result.duplicate_of || result.row_count > 1)
+      ) {
         this.revalidateInBackground(userId, batch.id);
       }
     }
@@ -310,7 +369,7 @@ export class DocumentsService {
       batch_id: batch.id,
       created,
       reattached: reattachedCount,
-      rejected: results.length - created - reattachedCount,
+      rejected: rejectedCount,
       bytes: acceptedBytes,
     });
 
@@ -318,8 +377,115 @@ export class DocumentsService {
       results,
       created,
       reattached: reattachedCount,
-      rejected: results.length - created - reattachedCount,
+      rejected: rejectedCount,
     };
+  }
+
+  /** Returns the split, 'rejected' (a rejection result was recorded), or null to use the one-document path. */
+  private trySplitSpreadsheet(
+    batch: { columns: Prisma.JsonValue; date_format: DateFormat },
+    file: PreparedFile,
+    results: UploadResultItem[],
+  ): SpreadsheetSplit | 'rejected' | null {
+    try {
+      return splitSpreadsheet(
+        file.buffer,
+        file.detected!.file_type,
+        parseBatchColumns(batch.columns),
+        batch.date_format,
+      );
+    } catch (error) {
+      if (error instanceof SpreadsheetTooLargeError) {
+        results.push({
+          file_name: file.file_name,
+          outcome: UploadOutcomes.REJECTED,
+          document_id: null,
+          duplicate_of: null,
+          error: `This spreadsheet has more than ${MAX_ROWS_PER_FILE} rows. Split it into smaller files.`,
+          row_count: 0,
+        });
+        return 'rejected';
+      }
+      return null; // unreadable: the one-document path reports it properly
+    }
+  }
+
+  /** Saves one reviewable document per spreadsheet row, already filled from the sheet (no AI, no file kept). */
+  private async createSpreadsheetRows(
+    userId: string,
+    batchId: string,
+    file: PreparedFile,
+    detected: DetectedFile,
+    split: SpreadsheetSplit,
+  ): Promise<string[]> {
+    const now = new Date();
+    const sizePerRow = Math.ceil(file.buffer.length / split.rows.length);
+    const rows = split.rows.map((row) => ({
+      id: randomUUID(),
+      row,
+      file_name: sanitizeFileName(
+        split.sheet_count > 1
+          ? `${file.file_name} · ${row.sheet_name} · row ${row.row_number}`
+          : `${file.file_name} · row ${row.row_number}`,
+      ),
+    }));
+    const chunks = <T>(items: T[], size = 1000): T[][] =>
+      Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+        items.slice(i * size, i * size + size),
+      );
+
+    await this.prisma.$transaction(
+      async (tx) => {
+        for (const part of chunks(rows)) {
+          await tx.document.createMany({
+            data: part.map(({ id, row, file_name }) => ({
+              id,
+              batch_id: batchId,
+              user_id: userId,
+              file_name,
+              file_type: detected.file_type,
+              mime_type: detected.mime_type,
+              size_bytes: sizePerRow,
+              page_count: 1,
+              content_hash: sha256(
+                Buffer.from(`${file.hash}:${row.sheet_name}:${row.row_number}`),
+              ),
+              status: DocumentStatus.NEEDS_REVIEW,
+              text_extracted_at: now,
+              processed_at: now,
+              needs_file: false,
+            })),
+          });
+          await tx.documentPage.createMany({
+            data: part.map(({ id, row }) => ({
+              document_id: id,
+              page_number: 1,
+              text: row.text,
+              source: PageTextSource.SPREADSHEET,
+            })),
+          });
+        }
+        for (const part of chunks(rows, 400)) {
+          await tx.extractedField.createMany({
+            data: part.flatMap(({ id, row }) =>
+              row.fields.map((field) => ({
+                document_id: id,
+                column_key: field.column_key,
+                ai_value: field.ai_value,
+                value: field.value,
+                confidence: field.confidence,
+                page_number: field.ai_value === null ? null : 1,
+                source_label: field.source_label,
+                mapping_uncertain: false,
+                is_edited: false,
+              })),
+            ),
+          });
+        }
+      },
+      { timeout: 120_000, maxWait: 10_000 },
+    );
+    return rows.map((item) => item.id);
   }
 
   async findAll(

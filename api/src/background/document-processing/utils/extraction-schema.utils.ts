@@ -1,4 +1,8 @@
-import { ColumnSemantic, DateFormat } from 'generated/prisma';
+import {
+  ColumnSemantic,
+  DateFormat,
+  type PageTextSource,
+} from 'generated/prisma';
 import type { BatchColumn } from '@/shared/interfaces/batch-column.interface';
 import type { JsonSchema } from '@/integrations/openai/interfaces/openai.interface';
 import {
@@ -10,6 +14,7 @@ import { SemanticDescriptions } from '@/shared/utils/values/column-detection.uti
 export interface PageText {
   page_number: number;
   text: string;
+  source?: PageTextSource;
 }
 
 export interface AiField {
@@ -20,8 +25,13 @@ export interface AiField {
   uncertain: boolean;
 }
 
-export interface AiExtractionResponse {
+/** One record = one document/line: a PDF can hold many invoices, a spreadsheet one per row. */
+export interface AiRecord {
   fields: Record<string, AiField>;
+}
+
+export interface AiExtractionResponse {
+  records: AiRecord[];
 }
 
 export interface MappedField {
@@ -68,7 +78,7 @@ function describeColumn(column: BatchColumn): string {
     : parts.join(', ');
 }
 
-/** JSON schema for Structured Outputs: one object per template column, every field required (strict mode). */
+/** JSON schema for Structured Outputs: a list of records, each with one object per template column (strict mode). */
 export function buildExtractionSchema(columns: BatchColumn[]): JsonSchema {
   const keys = fieldKeys(columns);
   const properties: Record<string, JsonSchema> = {};
@@ -107,13 +117,25 @@ export function buildExtractionSchema(columns: BatchColumn[]): JsonSchema {
   return {
     type: 'object',
     additionalProperties: false,
-    required: ['fields'],
+    required: ['records'],
     properties: {
-      fields: {
-        type: 'object',
-        additionalProperties: false,
-        required: keys,
-        properties,
+      records: {
+        type: 'array',
+        description:
+          'One entry per separate document or line in the text, in the order they appear',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['fields'],
+          properties: {
+            fields: {
+              type: 'object',
+              additionalProperties: false,
+              required: keys,
+              properties,
+            },
+          },
+        },
       },
     },
   };
@@ -121,7 +143,9 @@ export function buildExtractionSchema(columns: BatchColumn[]): JsonSchema {
 
 export const EXTRACTION_SYSTEM_PROMPT = [
   'You extract data from accounting documents (invoices, receipts, credit notes, bills) for import into accounting software.',
-  'You receive the text of the document (read by OCR or from the file) and a list of template columns. Fill every column for this one document.',
+  'You receive the text of a file (read by OCR or from the file) and a list of template columns.',
+  'The text can contain ONE or SEVERAL separate records: a PDF or scan with many invoices or receipts, or a spreadsheet/register where every line is one invoice. Return one record per separate document or line, in the order they appear, each with every column filled. Never merge several documents into one record and never split one document into several.',
+  'Do not return records for headers, column titles, subtotal or grand-total lines of a whole register, cover pages or blank pages. If the text is a single document, return exactly one record.',
   'Documents are often in Greek or English. The same field can have different labels, for example:',
   'VAT number = ΑΦΜ = Α.Φ.Μ. = VAT ID = Tax ID = TIN;',
   'Total = Σύνολο = Γενικό σύνολο = Πληρωτέο = Grand Total = Amount due;',
@@ -137,7 +161,8 @@ export const EXTRACTION_SYSTEM_PROMPT = [
   '- Numbers and amounts: digits with "." as the decimal separator, no thousands separators, no currency sign (e.g. "1234.50"). Greek documents use "," for decimals and "." for thousands (1.234,50 = 1234.50). Credit notes may have negative amounts.',
   '- Percentages: the number only (24 for 24%).',
   '- Text: copy exactly as printed (keep Greek letters, series prefixes such as "ΤΙΜ-" and VAT prefixes such as "EL").',
-  '- When the document has several VAT rates or lines, return the document totals.',
+  '- When a document has several VAT rates or item lines, return the totals of that document.',
+  '- If the text is only a part of a longer file, ignore a document that is visibly cut off at the very start of the text (it was handled with the previous part) but include one that ends at the end.',
   '- confidence: 0.95 or more only when the label and value are clear and unambiguous; 0.5–0.8 when you had to infer; below 0.5 when it is a weak guess.',
   '- uncertain: true when you are not sure which printed field corresponds to the column (the mapping itself is doubtful).',
   '- page: the page number where you found the value; source_label: the printed label next to it (or null).',
@@ -149,6 +174,7 @@ export function buildExtractionPrompt(
   pages: PageText[],
   fileName: string,
   maxChars: number,
+  part?: { index: number; total: number },
 ): { prompt: string; truncated: boolean } {
   const keys = fieldKeys(columns);
   const columnLines = columns.map(
@@ -176,6 +202,9 @@ export function buildExtractionPrompt(
     '',
     `File name: ${fileName}`,
     `Number of pages: ${pages.length}`,
+    part && part.total > 1
+      ? `This is part ${part.index} of ${part.total} of a longer file.`
+      : '',
     truncated
       ? '(The document text was shortened because it is very long.)'
       : '',
@@ -189,6 +218,46 @@ export function buildExtractionPrompt(
   return { prompt, truncated };
 }
 
+/** Spreadsheet text is read in small parts so that a long register does not overflow one AI answer. */
+export const SPREADSHEET_WINDOW_CHARS = 8000;
+
+/**
+ * Splits the pages into parts of at most `budget` characters, so that long files are read in several
+ * AI calls. Pages stay whole when they fit; a page larger than the budget is cut on line breaks.
+ */
+export function buildWindows(pages: PageText[], budget: number): PageText[][] {
+  const pieces: PageText[] = [];
+  for (const page of pages) {
+    if (page.text.length <= budget) {
+      pieces.push(page);
+      continue;
+    }
+    let current = '';
+    for (const line of page.text.split('\n')) {
+      if (current && current.length + line.length + 1 > budget) {
+        pieces.push({ ...page, text: current });
+        current = '';
+      }
+      current = current ? `${current}\n${line}` : line.slice(0, budget);
+    }
+    if (current) pieces.push({ ...page, text: current });
+  }
+
+  const windows: PageText[][] = [];
+  let used = 0;
+  for (const piece of pieces) {
+    const last = windows[windows.length - 1];
+    if (last && used + piece.text.length <= budget) {
+      last.push(piece);
+      used += piece.text.length;
+    } else {
+      windows.push([piece]);
+      used = piece.text.length;
+    }
+  }
+  return windows;
+}
+
 function clampConfidence(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   const normalized = value > 1 && value <= 100 ? value / 100 : value;
@@ -198,7 +267,7 @@ function clampConfidence(value: unknown): number | null {
 /** Maps the AI answer back onto the template columns, normalizing values to each column type. */
 export function mapExtraction(
   columns: BatchColumn[],
-  response: AiExtractionResponse,
+  response: AiRecord,
   pageCount: number,
   dateFormat: DateFormat,
 ): MappedField[] {

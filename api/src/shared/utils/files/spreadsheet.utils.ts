@@ -24,10 +24,11 @@ export function readWorkbook(
   fileType: SupportedFileType,
 ): XLSX.WorkBook {
   if (fileType === SupportedFileTypes.CSV) {
+    // raw: keep every CSV cell as the text in the file. Letting the library guess would turn "100,00"
+    // into 10000, drop the leading zero of 094019245 and shift dates by a time zone.
     return XLSX.read(decodeText(buffer), {
       type: 'string',
-      cellDates: true,
-      raw: false,
+      raw: true,
       dense: true,
     });
   }

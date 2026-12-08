@@ -1,6 +1,6 @@
 import { useState, type FC } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Columns3, FileUp, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { Columns3, Copy, FileUp, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,7 +12,7 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { useDeleteTemplate, useTemplates } from "@/features/templates/hooks/use-templates";
+import { useDeleteTemplate, useDuplicateTemplate, useTemplates } from "@/features/templates/hooks/use-templates";
 import type { Template } from "@/features/templates/interfaces/templates.interfaces";
 import { Routes } from "@/routes/routes";
 import { formatDate } from "@/lib/date";
@@ -27,6 +27,7 @@ const TemplatesPage: FC = () => {
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const { data, isLoading, isError, error, refetch } = useTemplates({ page, limit: PAGE_SIZE, search: debouncedSearch || undefined });
   const deleteTemplate = useDeleteTemplate();
+  const duplicateTemplate = useDuplicateTemplate();
   const [toDelete, setToDelete] = useState<Template | null>(null);
 
   const templates = data?.data ?? [];
@@ -110,6 +111,10 @@ const TemplatesPage: FC = () => {
                       <DropdownMenuItem onSelect={() => navigate(Routes.templates.edit(template.id))}>
                         <Pencil aria-hidden="true" />
                         Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem disabled={duplicateTemplate.isPending} onSelect={() => duplicateTemplate.mutate(template.id)}>
+                        <Copy aria-hidden="true" />
+                        Duplicate
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setToDelete(template)}>

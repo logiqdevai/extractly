@@ -54,7 +54,7 @@ export function CornerEditor({ imageUrl, width, height, quad, onChange }: Corner
         onPointerCancel={() => setDragging(null)}
       >
         <path d={`M0,0 H${width} V${height} H0 Z M${outline.replaceAll(" ", " L")} Z`} fill="rgb(20 20 19 / 0.45)" fillRule="evenodd" />
-        <polygon points={outline} fill="none" stroke="#cc785c" strokeWidth={radius * 0.35} strokeLinejoin="round" />
+        <polygon points={outline} fill="none" stroke="#1e3a8a" strokeWidth={radius * 0.35} strokeLinejoin="round" />
         {quad.map((point, index) => (
           <g key={CORNER_NAMES[index]}>
             <circle
@@ -62,7 +62,7 @@ export function CornerEditor({ imageUrl, width, height, quad, onChange }: Corner
               cy={point.y}
               r={hit}
               fill="transparent"
-              className="cursor-grab outline-none focus-visible:fill-[#cc785c]/30"
+              className="cursor-grab outline-none focus-visible:fill-[#1e3a8a]/30"
               tabIndex={0}
               role="slider"
               aria-label={`${CORNER_NAMES[index]} corner`}
@@ -74,7 +74,7 @@ export function CornerEditor({ imageUrl, width, height, quad, onChange }: Corner
                 setDragging(index);
               }}
             />
-            <circle cx={point.x} cy={point.y} r={radius} fill="#faf9f5" stroke="#cc785c" strokeWidth={radius * 0.35} pointerEvents="none" />
+            <circle cx={point.x} cy={point.y} r={radius} fill="#f8fafc" stroke="#1e3a8a" strokeWidth={radius * 0.35} pointerEvents="none" />
           </g>
         ))}
       </svg>

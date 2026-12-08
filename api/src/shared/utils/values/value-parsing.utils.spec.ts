@@ -119,6 +119,8 @@ describe('column detection', () => {
     ['Προμηθευτής', 'SUPPLIER_NAME'],
     ['Notes', 'DESCRIPTION'],
     ['Cost center', 'GENERIC'],
+    ['Whole numbers', 'GENERIC'],
+    ['Number', 'INVOICE_NUMBER'],
   ])('maps %s to %s', (name, semantic) => {
     expect(detectSemantic(name)).toBe(semantic);
   });
@@ -126,5 +128,11 @@ describe('column detection', () => {
   it('suggests a type for a known meaning', () => {
     expect(suggestColumn('Total amount').type).toBe(ColumnType.AMOUNT);
     expect(suggestColumn('Invoice date').type).toBe(ColumnType.DATE);
+  });
+
+  it('keeps identifiers as text so leading zeros survive', () => {
+    expect(suggestColumn('ΑΦΜ Εκδότη').type).toBe(ColumnType.TEXT);
+    expect(suggestColumn('Customer VAT').type).toBe(ColumnType.TEXT);
+    expect(suggestColumn('Invoice No').type).toBe(ColumnType.TEXT);
   });
 });

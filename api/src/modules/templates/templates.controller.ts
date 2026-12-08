@@ -126,6 +126,18 @@ export class TemplatesController {
     return this.templatesService.create(userId, dto);
   }
 
+  @Post(':id/duplicate')
+  @ApiOperation({
+    summary: 'Duplicate a template (same columns, saved as "<name> (copy)")',
+  })
+  @ApiResponse({ status: 201, type: TemplateEntity })
+  duplicate(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.templatesService.duplicate(userId, id);
+  }
+
   @Patch(':id')
   @ApiOperation({
     summary: 'Update a template (columns are replaced in the given order)',

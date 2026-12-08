@@ -48,6 +48,15 @@ export const deleteTemplate = async (id: string): Promise<void> => {
   }
 };
 
+export const duplicateTemplate = async (id: string): Promise<Template> => {
+  try {
+    const response = await axiosInstance.post<Template>(ApiRoutes.templates.duplicate(id));
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not duplicate the template.");
+  }
+};
+
 export const importTemplate = async (file: File): Promise<TemplateDraft> => {
   try {
     const body = new FormData();

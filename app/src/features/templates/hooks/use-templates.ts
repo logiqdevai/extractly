@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 import type { PageQuery } from "@/interfaces/pagination/pagination.interface";
-import { createTemplate, deleteTemplate, getTemplate, getTemplates, importTemplate, updateTemplate } from "../services/templates.services";
+import { createTemplate, deleteTemplate, duplicateTemplate, getTemplate, getTemplates, importTemplate, updateTemplate } from "../services/templates.services";
 import type { CreateTemplateDto, UpdateTemplateDto } from "../interfaces/templates.interfaces";
 
 export const TEMPLATES_KEY = "templates";
@@ -57,6 +57,18 @@ export function useDeleteTemplate() {
       toast({ title: "Template deleted", description: "Existing batches keep their columns." });
     },
     onError: (error: Error) => toast({ title: "Could not delete the template", description: error.message, variant: "error" }),
+  });
+}
+
+export function useDuplicateTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => duplicateTemplate(id),
+    onSuccess: (template) => {
+      queryClient.invalidateQueries({ queryKey: [TEMPLATES_KEY] });
+      toast({ title: "Template duplicated", description: `"${template.name}" was created.` });
+    },
+    onError: (error: Error) => toast({ title: "Could not duplicate the template", description: error.message, variant: "error" }),
   });
 }
 

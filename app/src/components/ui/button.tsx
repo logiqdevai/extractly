@@ -32,21 +32,23 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   loading?: boolean;
 }
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, loading = false, asChild = false, ...props }, ref) => {
-  const Comp = asChild ? Slot : "button";
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, loading = false, asChild = false, children, ...props }, ref) => {
+  const classes = cn(buttonVariants({ variant, size, className }));
 
-  const content = (
-    <>
-      {loading && <Loader className="animate-spin w-5 h-5" />}
-      {props.children}
-    </>
-  );
+  if (asChild) {
+    // Slot must receive the real element (e.g. <Link>) so the button classes land on it, not on a wrapper.
+    return (
+      <Slot className={classes} ref={ref} {...props}>
+        {children}
+      </Slot>
+    );
+  }
 
   return (
-    // <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
-    <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} disabled={loading} {...props}>
-      {asChild ? <span className="inline-flex items-center gap-2">{content}</span> : content}
-    </Comp>
+    <button {...props} className={classes} ref={ref} disabled={loading || props.disabled}>
+      {loading && <Loader className="animate-spin w-5 h-5" />}
+      {children}
+    </button>
   );
 });
 Button.displayName = "Button";

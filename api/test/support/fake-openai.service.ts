@@ -80,30 +80,46 @@ export class FakeOpenAiService {
 
       const schema = request.schema as {
         properties: {
-          fields: { properties: Record<string, { description: string }> };
+          records: {
+            items: {
+              properties: {
+                fields: { properties: Record<string, { description: string }> };
+              };
+            };
+          };
         };
       };
-      const fields: Record<string, unknown> = {};
-      for (const [key, property] of Object.entries(
-        schema.properties.fields.properties,
-      )) {
-        const meaning = Object.keys(MARKERS).find((label) =>
-          property.description.includes(`meaning: ${label}`),
-        );
-        const marker = meaning ? MARKERS[meaning] : null;
-        const match = marker
-          ? new RegExp(`${marker}=([^,\\s]+)`).exec(text)
-          : null;
-        fields[key] = {
-          value: match ? match[1] : null,
-          confidence: match ? 0.97 : 0,
-          page: match ? 1 : null,
-          source_label: marker,
-          uncertain: false,
-        };
-      }
+      const columns =
+        schema.properties.records.items.properties.fields.properties;
+      // One record per `INV=` marker, so a test file can hold several invoices.
+      const starts = [...text.matchAll(/INV=/g)].map((match) => match.index);
+      const segments = starts.length
+        ? starts.map((start, i) =>
+            text.slice(start, starts[i + 1] ?? text.length),
+          )
+        : [text];
+      const records = segments.map((segment) => {
+        const fields: Record<string, unknown> = {};
+        for (const [key, property] of Object.entries(columns)) {
+          const meaning = Object.keys(MARKERS).find((label) =>
+            property.description.includes(`meaning: ${label}`),
+          );
+          const marker = meaning ? MARKERS[meaning] : null;
+          const match = marker
+            ? new RegExp(`${marker}=([^,\\s]+)`).exec(segment)
+            : null;
+          fields[key] = {
+            value: match ? match[1] : null,
+            confidence: match ? 0.97 : 0,
+            page: match ? 1 : null,
+            source_label: marker,
+            uncertain: false,
+          };
+        }
+        return { fields };
+      });
       return {
-        data: { fields } as T,
+        data: { records } as T,
         usage: { model: 'fake', input_tokens: 1, output_tokens: 1 },
       };
     } finally {

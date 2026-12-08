@@ -136,6 +136,8 @@ export interface UploadResultItem {
   document_id: string | null;
   duplicate_of: string | null;
   error: string | null;
+  /** Rows created from this file; more than 1 for a spreadsheet with several data rows. */
+  row_count: number;
 }
 
 export interface UploadResult {

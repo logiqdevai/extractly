@@ -13,6 +13,7 @@ export const ApiRoutes = {
     import: "/templates/import",
     column_suggestion: "/templates/column-suggestion",
     detail: (id: string) => `/templates/${id}`,
+    duplicate: (id: string) => `/templates/${id}/duplicate`,
   },
   batches: {
     root: "/batches",

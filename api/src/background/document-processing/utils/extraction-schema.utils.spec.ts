@@ -3,6 +3,7 @@ import { INVOICE_COLUMNS } from '@/test-support/columns.fixture';
 import {
   type AiField,
   buildExtractionSchema,
+  buildWindows,
   buildExtractionPrompt,
   fieldKeys,
   mapExtraction,
@@ -23,7 +24,7 @@ const field = (
 describe('buildExtractionSchema', () => {
   it('uses ASCII keys and requires every field (strict mode)', () => {
     const schema = buildExtractionSchema(INVOICE_COLUMNS) as any;
-    const fields = schema.properties.fields;
+    const fields = schema.properties.records.items.properties.fields;
     expect(fields.required).toEqual(fieldKeys(INVOICE_COLUMNS));
     expect(
       Object.keys(fields.properties).every((key) => /^f\d+$/.test(key)),
@@ -140,5 +141,50 @@ describe('mapExtraction', () => {
     );
     expect(mapped[1].mapping_uncertain).toBe(true);
     expect(mapped[2].mapping_uncertain).toBe(false);
+  });
+});
+
+describe('buildWindows', () => {
+  const page = (page_number: number, text: string) => ({ page_number, text });
+
+  it('keeps a small file in one part', () => {
+    const windows = buildWindows([page(1, 'a'), page(2, 'b')], 100);
+    expect(windows).toHaveLength(1);
+    expect(windows[0].map((item) => item.page_number)).toEqual([1, 2]);
+  });
+
+  it('starts a new part when the next page would not fit', () => {
+    const windows = buildWindows(
+      [
+        page(1, 'x'.repeat(60)),
+        page(2, 'y'.repeat(60)),
+        page(3, 'z'.repeat(10)),
+      ],
+      100,
+    );
+    expect(windows.map((part) => part.map((item) => item.page_number))).toEqual(
+      [[1], [2, 3]],
+    );
+  });
+
+  it('cuts a page that is bigger than a part on line breaks, keeping its page number', () => {
+    const lines = Array.from(
+      { length: 10 },
+      (_, i) => `line ${i} ${'.'.repeat(20)}`,
+    );
+    const windows = buildWindows([page(7, lines.join('\n'))], 100);
+    expect(windows.length).toBeGreaterThan(1);
+    expect(windows.flat().every((item) => item.page_number === 7)).toBe(true);
+    expect(
+      windows
+        .flat()
+        .map((item) => item.text)
+        .join('\n'),
+    ).toBe(lines.join('\n'));
+    expect(
+      windows.every(
+        (part) => part.reduce((n, item) => n + item.text.length, 0) <= 100,
+      ),
+    ).toBe(true);
   });
 });

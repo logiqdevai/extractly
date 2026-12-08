@@ -9,10 +9,14 @@ import { parseBatchColumns } from '@/shared/utils/batch-columns.utils';
 import { AiRequestError } from '@/integrations/openai/openai.errors';
 import { ValidationService } from '@/modules/validation/validation.service';
 import { BatchEventsService } from '@/modules/batches/services/batch-events.service';
-import { DOCUMENTS_QUEUED_EVENT } from '@/modules/batches/interfaces/batches.interface';
+import {
+  BatchEventTypes,
+  DOCUMENTS_QUEUED_EVENT,
+} from '@/modules/batches/interfaces/batches.interface';
 import { NEEDS_FILE_MESSAGE, ProcessingError } from '../processing.errors';
 import { TextExtractionService } from './text-extraction.service';
 import { AiExtractionService } from './ai-extraction.service';
+import type { PageText } from '../utils/extraction-schema.utils';
 
 const GENERIC_FAILURE = 'Something went wrong while processing this document.';
 
@@ -23,6 +27,8 @@ interface ClaimedDocument {
   file_name: string;
   file_type: string;
   mime_type: string;
+  size_bytes: number;
+  content_hash: string;
   attempts: number;
   text_extracted_at: Date | null;
 }
@@ -59,6 +65,8 @@ export class DocumentProcessorService {
         file_name: true,
         file_type: true,
         mime_type: true,
+        size_bytes: true,
+        content_hash: true,
         attempts: true,
         status: true,
         text_extracted_at: true,
@@ -85,7 +93,7 @@ export class DocumentProcessorService {
     await this.events.emitProgress(document.user_id, document.batch_id);
 
     try {
-      let pages: { page_number: number; text: string }[];
+      let pages: PageText[];
 
       if (!document.text_extracted_at) {
         const buffer = this.fileBuffers.get(document.id);
@@ -129,7 +137,7 @@ export class DocumentProcessorService {
         pages = await this.prisma.documentPage.findMany({
           where: { document_id: document.id },
           orderBy: { page_number: 'asc' },
-          select: { page_number: true, text: true },
+          select: { page_number: true, text: true, source: true },
         });
       }
 
@@ -141,7 +149,7 @@ export class DocumentProcessorService {
       }
 
       const columns = parseBatchColumns(document.batch.columns);
-      await this.aiExtraction.extract(
+      const outcome = await this.aiExtraction.extract(
         document,
         columns,
         document.batch.template_name,
@@ -180,6 +188,33 @@ export class DocumentProcessorService {
         document.id,
         finalStatus,
       );
+      if (outcome.created_document_ids.length > 0) {
+        // The file held several records: announce the extra rows so open screens add them.
+        const added = await this.prisma.document.findMany({
+          where: { id: { in: outcome.created_document_ids } },
+          select: { id: true, status: true },
+        });
+        for (const row of added) {
+          this.events.emitDocumentStatus(
+            document.user_id,
+            document.batch_id,
+            row.id,
+            row.status,
+          );
+        }
+        this.events.emit(
+          document.user_id,
+          document.batch_id,
+          BatchEventTypes.DOCUMENTS_CHANGED,
+          { reason: 'split', added: added.length },
+        );
+        this.logger.log({
+          event: 'document.split_into_records',
+          document_id: document.id,
+          batch_id: document.batch_id,
+          records: added.length + 1,
+        });
+      }
       for (const other of changed.filter((item) => item.id !== document.id)) {
         this.events.emitDocumentStatus(
           document.user_id,

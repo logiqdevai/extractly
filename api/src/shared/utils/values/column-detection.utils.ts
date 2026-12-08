@@ -3,7 +3,7 @@ import { stripAccents } from './value-parsing.utils';
 
 interface SemanticRule {
   semantic: ColumnSemantic;
-  /** Each entry is a list of words that must all appear in the normalized column name. */
+  /** Each entry is a list of words that must all appear in the normalized column name. A leading "=" means the whole word only (no prefix/plural match). */
   patterns: string[][];
 }
 
@@ -101,6 +101,8 @@ const RULES: SemanticRule[] = [
   {
     semantic: ColumnSemantic.INVOICE_NUMBER,
     patterns: [
+      ['α', 'α'], // Α/Α
+      ['αα'], // Α.Α.
       ['αριθμ', 'παραστατικ'],
       ['αρ', 'παραστατικ'],
       ['αριθμ', 'τιμολογ'],
@@ -121,7 +123,7 @@ const RULES: SemanticRule[] = [
       ['invoice'],
       ['τιμολογιο'],
       ['αριθμος'],
-      ['number'],
+      ['=number'],
     ],
   },
   {
@@ -160,7 +162,11 @@ const RULES: SemanticRule[] = [
   },
 ];
 
+/** Identifiers stay text even when every value looks numeric, so leading zeros (e.g. VAT 094019245) are never lost. */
 const SEMANTIC_TYPES: Partial<Record<ColumnSemantic, ColumnType>> = {
+  [ColumnSemantic.INVOICE_NUMBER]: ColumnType.TEXT,
+  [ColumnSemantic.SUPPLIER_VAT]: ColumnType.TEXT,
+  [ColumnSemantic.CUSTOMER_VAT]: ColumnType.TEXT,
   [ColumnSemantic.DOCUMENT_DATE]: ColumnType.DATE,
   [ColumnSemantic.DUE_DATE]: ColumnType.DATE,
   [ColumnSemantic.NET_AMOUNT]: ColumnType.AMOUNT,
@@ -203,6 +209,7 @@ export function normalizeColumnName(name: string): string {
 }
 
 function tokenMatches(tokens: string[], word: string): boolean {
+  if (word.startsWith('=')) return tokens.includes(word.slice(1));
   // Short words must match a whole token ("no", "tin", "id", "%"); longer ones may be word prefixes.
   if (word.length <= 3) return tokens.includes(word);
   return (

@@ -30,6 +30,9 @@ import type {
 } from './interfaces/templates.interface';
 import { readTemplateFromSpreadsheet } from './utils/template-import.utils';
 
+/** Matches the @MaxLength on CreateTemplateDto.name. */
+const TEMPLATE_NAME_MAX = 120;
+
 const templateInclude = {
   columns: { orderBy: { position: 'asc' } },
   _count: { select: { batches: true } },
@@ -89,6 +92,26 @@ export class TemplatesService {
       include: templateInclude,
     });
     return this.toView(template);
+  }
+
+  async duplicate(userId: string, id: string): Promise<TemplateView> {
+    const source = await this.getOwned(userId, id);
+    const suffix = ' (copy)';
+    const copy = await this.prisma.template.create({
+      data: {
+        user_id: userId,
+        name: `${source.name.slice(0, TEMPLATE_NAME_MAX - suffix.length)}${suffix}`,
+        description: source.description,
+        date_format: source.date_format,
+        columns: {
+          create: source.columns.map((column, position) =>
+            this.columnData(column, position),
+          ),
+        },
+      },
+      include: templateInclude,
+    });
+    return this.toView(copy);
   }
 
   async update(

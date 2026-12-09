@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/auth";
 import { Routes } from "@/routes/routes";
+import { t } from "@/i18n";
 import { toast } from "@/hooks/use-toast";
 import { clearLocalFiles } from "@/stores/local-files";
 import { forgotPassword, resetPassword, signIn, signOut, signUp } from "../services/auth";
@@ -17,10 +18,10 @@ export function useSignin() {
       queryClient.clear();
       login(user);
       // The guest-only route guard sends the user on (back to the page they wanted, or the dashboard).
-      toast({ title: "Welcome back", duration: 2000 });
+      toast({ title: t("auth:toast.welcome"), duration: 2000 });
     },
     onError: (error: Error) => {
-      toast({ title: "Could not sign in", description: error.message, variant: "error" });
+      toast({ title: t("auth:toast.signInFailed"), description: error.message, variant: "error" });
     },
   });
 }
@@ -35,10 +36,10 @@ export function useSignup() {
       queryClient.clear();
       login(user);
       // The guest-only route guard sends new accounts to the template editor.
-      toast({ title: "Your account is ready", description: "Start by creating an Excel template.", duration: 3000 });
+      toast({ title: t("auth:toast.accountReady"), description: t("auth:toast.accountReadyHint"), duration: 3000 });
     },
     onError: (error: Error) => {
-      toast({ title: "Could not sign up", description: error.message, variant: "error" });
+      toast({ title: t("auth:toast.signUpFailed"), description: error.message, variant: "error" });
     },
   });
 }
@@ -54,16 +55,16 @@ export function useSignout() {
       queryClient.clear();
       logout();
     },
-    onSuccess: () => toast({ title: "Signed out", duration: 2000 }),
-    onError: () => toast({ title: "Signed out on this device", description: "The server could not be reached.", variant: "warning" }),
+    onSuccess: () => toast({ title: t("auth:toast.signedOut"), duration: 2000 }),
+    onError: () => toast({ title: t("auth:toast.signedOutLocal"), description: t("auth:toast.serverUnreachable"), variant: "warning" }),
   });
 }
 
 export function useForgotPassword() {
   return useMutation({
     mutationFn: (data: ForgotPasswordDto) => forgotPassword(data),
-    onSuccess: (data) => toast({ title: "Check your email", description: data.message }),
-    onError: (error: Error) => toast({ title: "Could not send the email", description: error.message, variant: "error" }),
+    onSuccess: (data) => toast({ title: t("auth:toast.checkEmail"), description: data.message }),
+    onError: (error: Error) => toast({ title: t("auth:toast.emailFailed"), description: error.message, variant: "error" }),
   });
 }
 
@@ -72,9 +73,9 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (data: ResetPasswordDto) => resetPassword(data),
     onSuccess: (data) => {
-      toast({ title: "Password changed", description: data.message });
+      toast({ title: t("auth:toast.passwordChanged"), description: data.message });
       navigate(Routes.auth.sign_in);
     },
-    onError: (error: Error) => toast({ title: "Could not reset the password", description: error.message, variant: "error" }),
+    onError: (error: Error) => toast({ title: t("auth:toast.resetFailed"), description: error.message, variant: "error" }),
   });
 }

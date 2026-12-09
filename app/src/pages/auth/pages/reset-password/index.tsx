@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useSearchParams } from "react-router-dom";
@@ -11,6 +12,7 @@ import { ResetPasswordSchema, type ResetPasswordFormValues } from "../../validat
 import { AuthCard } from "../../components/auth-card";
 
 export default function ResetPasswordPage() {
+  const { t } = useTranslation("auth");
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const reset = useResetPassword();
@@ -21,16 +23,16 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthCard
-      title="Choose a new password"
-      description="You'll be signed out on all your devices."
+      title={t("reset.title")}
+      description={t("reset.description")}
       footer={
         <Link to={Routes.auth.forgot_password} className="font-medium text-primary hover:underline">
-          Request a new link
+          {t("reset.requestNew")}
         </Link>
       }
     >
       {!token ? (
-        <ErrorState title="This link is incomplete" message="Open the link from the email again, or request a new one." />
+        <ErrorState title={t("reset.incompleteTitle")} message={t("reset.incompleteMessage")} />
       ) : (
         <Form {...form}>
           <form onSubmit={form.handleSubmit(({ password }) => reset.mutate({ token, password }))} className="grid gap-4" noValidate>
@@ -39,7 +41,7 @@ export default function ResetPasswordPage() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>New password</FormLabel>
+                  <FormLabel>{t("fields.newPassword")}</FormLabel>
                   <FormControl>
                     <PasswordInput autoComplete="new-password" className="[&_input]:h-10" {...field} />
                   </FormControl>
@@ -52,7 +54,7 @@ export default function ResetPasswordPage() {
               name="confirm_password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Repeat new password</FormLabel>
+                  <FormLabel>{t("fields.repeatNewPassword")}</FormLabel>
                   <FormControl>
                     <PasswordInput autoComplete="new-password" className="[&_input]:h-10" {...field} />
                   </FormControl>
@@ -61,7 +63,7 @@ export default function ResetPasswordPage() {
               )}
             />
             <Button type="submit" className="h-10" loading={reset.isPending}>
-              Save new password
+              {t("reset.submit")}
             </Button>
           </form>
         </Form>

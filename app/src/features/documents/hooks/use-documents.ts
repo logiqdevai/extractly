@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
+import { t } from "@/i18n";
 import { BATCHES_KEY, DASHBOARD_KEY, DOCUMENTS_KEY } from "@/features/batches/hooks/use-batches";
 import { useLocalFilesStore } from "@/stores/local-files";
 import {
@@ -98,9 +99,9 @@ export function useUpdateField(documentId: string, recordId: string) {
     mutationFn: ({ columnKey, value }: { columnKey: string; value: string | null }) => updateField(documentId, recordId, columnKey, value),
     onSuccess: () => {
       invalidate();
-      toast({ title: "Saved", duration: 1500 });
+      toast({ title: t("batches:toast.saved"), duration: 1500 });
     },
-    onError: (error: Error) => toast({ title: "Could not save the value", description: error.message, variant: "error" }),
+    onError: (error: Error) => toast({ title: t("batches:toast.saveFailed"), description: error.message, variant: "error" }),
   });
 }
 
@@ -110,9 +111,9 @@ export function useApproveDocument() {
     mutationFn: (id: string) => approveDocument(id),
     onSuccess: (document) => {
       invalidate();
-      toast({ title: "Approved", description: document.file_name, duration: 2000 });
+      toast({ title: t("batches:toast.approved"), description: document.file_name, duration: 2000 });
     },
-    onError: (error: Error) => toast({ title: "Could not approve", description: error.message, variant: "error" }),
+    onError: (error: Error) => toast({ title: t("batches:toast.approveFailed"), description: error.message, variant: "error" }),
   });
 }
 
@@ -122,9 +123,9 @@ export function useUnapproveDocument() {
     mutationFn: (id: string) => unapproveDocument(id),
     onSuccess: (document) => {
       invalidate();
-      toast({ title: "Approval removed", description: document.file_name, duration: 2000 });
+      toast({ title: t("batches:toast.unapproved"), description: document.file_name, duration: 2000 });
     },
-    onError: (error: Error) => toast({ title: "Could not undo the approval", description: error.message, variant: "error" }),
+    onError: (error: Error) => toast({ title: t("batches:toast.unapproveFailed"), description: error.message, variant: "error" }),
   });
 }
 
@@ -135,12 +136,12 @@ export function useApproveDocuments(batchId: string) {
     onSuccess: ({ approved }) => {
       invalidate();
       toast({
-        title: approved ? `${approved} ${approved === 1 ? "document" : "documents"} approved` : "Nothing to approve",
-        description: approved ? undefined : "Documents with errors must be fixed first.",
+        title: approved ? t("batches:toast.approvedMany", { count: approved }) : t("batches:toast.nothingToApprove"),
+        description: approved ? undefined : t("batches:toast.nothingToApproveDescription"),
         variant: approved ? "success" : "warning",
       });
     },
-    onError: (error: Error) => toast({ title: "Could not approve", description: error.message, variant: "error" }),
+    onError: (error: Error) => toast({ title: t("batches:toast.approveFailed"), description: error.message, variant: "error" }),
   });
 }
 
@@ -150,9 +151,9 @@ export function useRetryDocument() {
     mutationFn: (id: string) => retryDocument(id),
     onSuccess: (document) => {
       invalidate();
-      toast({ title: "Trying again", description: document.file_name, duration: 2000 });
+      toast({ title: t("batches:toast.retrying"), description: document.file_name, duration: 2000 });
     },
-    onError: (error: Error) => toast({ title: "Could not retry", description: error.message, variant: "error" }),
+    onError: (error: Error) => toast({ title: t("batches:toast.retryFailed"), description: error.message, variant: "error" }),
   });
 }
 
@@ -162,9 +163,9 @@ export function useReextractDocument() {
     mutationFn: (id: string) => reextractDocument(id),
     onSuccess: (document) => {
       invalidate();
-      toast({ title: "Reading the data again", description: `${document.file_name}. Your earlier values stay in the history.` });
+      toast({ title: t("batches:toast.reextracting"), description: t("batches:toast.reextractingDescription", { name: document.file_name }) });
     },
-    onError: (error: Error) => toast({ title: "Could not run the extraction again", description: error.message, variant: "error" }),
+    onError: (error: Error) => toast({ title: t("batches:toast.reextractFailed"), description: error.message, variant: "error" }),
   });
 }
 
@@ -176,9 +177,9 @@ export function useReuploadDocument() {
     onSuccess: (document, { file }) => {
       addLocalFile(document.id, file);
       invalidate();
-      toast({ title: "File received", description: `${document.file_name} will be read again.` });
+      toast({ title: t("batches:toast.fileReceived"), description: t("batches:toast.fileReceivedDescription", { name: document.file_name }) });
     },
-    onError: (error: Error) => toast({ title: "Could not use that file", description: error.message, variant: "error" }),
+    onError: (error: Error) => toast({ title: t("batches:toast.reuploadFailed"), description: error.message, variant: "error" }),
   });
 }
 
@@ -188,9 +189,9 @@ export function useDeleteRecord(documentId: string) {
     mutationFn: (recordId: string) => deleteRecord(documentId, recordId),
     onSuccess: () => {
       invalidate();
-      toast({ title: "Row removed", duration: 2000 });
+      toast({ title: t("batches:toast.rowRemoved"), duration: 2000 });
     },
-    onError: (error: Error) => toast({ title: "Could not remove the row", description: error.message, variant: "error" }),
+    onError: (error: Error) => toast({ title: t("batches:toast.rowRemoveFailed"), description: error.message, variant: "error" }),
   });
 }
 
@@ -202,8 +203,8 @@ export function useDeleteDocument() {
     onSuccess: (_, id) => {
       removeLocalFile(id);
       invalidate();
-      toast({ title: "Document removed" });
+      toast({ title: t("batches:toast.documentRemoved") });
     },
-    onError: (error: Error) => toast({ title: "Could not remove the document", description: error.message, variant: "error" }),
+    onError: (error: Error) => toast({ title: t("batches:toast.documentRemoveFailed"), description: error.message, variant: "error" }),
   });
 }

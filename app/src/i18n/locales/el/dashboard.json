@@ -1,0 +1,34 @@
+{
+  "metaTitle": "Αρχική · Extractly",
+  "title": "Αρχική",
+  "description": "Μια γρήγορη εικόνα των εγγράφων σας.",
+  "actions": {
+    "newBatch": "Νέα παρτίδα",
+    "createTemplate": "Δημιουργία προτύπου",
+    "seeAll": "Εμφάνιση όλων",
+    "startBatch": "Έναρξη παρτίδας",
+    "importFromExcel": "Εισαγωγή από Excel"
+  },
+  "totalsLabel": "Σύνολα",
+  "stats": {
+    "documents": "Έγγραφα",
+    "processedHint": "{{count}} επεξεργασμένα",
+    "needsReview": "Χρειάζονται έλεγχο",
+    "stillReadingHint": "{{count}} σε ανάγνωση",
+    "approved": "Εγκεκριμένα",
+    "failedHint": "{{count}} απέτυχαν",
+    "exports": "Εξαγωγές",
+    "batchesHint_one": "{{count}} παρτίδα",
+    "batchesHint_other": "{{count}} παρτίδες"
+  },
+  "recentBatches": "Πρόσφατες παρτίδες",
+  "empty": {
+    "noBatchesTitle": "Δεν υπάρχουν παρτίδες ακόμα",
+    "noBatchesDescription": "Η παρτίδα είναι μια ομάδα εγγράφων που διαβάζονται με ένα πρότυπο, για παράδειγμα τα τιμολόγια του μήνα.",
+    "startWithTemplateTitle": "Ξεκινήστε με ένα πρότυπο",
+    "startWithTemplateDescription": "Το πρότυπο ορίζει τις στήλες του Excel που θέλετε να συμπληρωθούν. Δημιουργήστε ένα ή εισαγάγετε ένα υπάρχον αρχείο Excel."
+  },
+  "errors": {
+    "load": "Δεν ήταν δυνατή η φόρτωση της αρχικής."
+  }
+}

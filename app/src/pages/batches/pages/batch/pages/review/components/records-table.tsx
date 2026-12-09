@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, Copy, Eye, MoreVertical, Rows3, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -18,10 +19,10 @@ import { EditableCell } from "./editable-cell";
 const PAGE_SIZE = 100;
 const DUPLICATE_CODES: string[] = [IssueCodes.DUPLICATE_INVOICE_NUMBER, IssueCodes.POSSIBLE_DUPLICATE];
 
-const FILTER_OPTIONS: { id: RecordFilter; label: string }[] = [
-  { id: RecordFilters.ALL, label: "All rows" },
-  { id: RecordFilters.ISSUES, label: "Rows with errors or warnings" },
-  { id: RecordFilters.ERRORS, label: "Rows with errors" },
+const FILTER_OPTIONS: { id: RecordFilter; labelKey: string }[] = [
+  { id: RecordFilters.ALL, labelKey: "records.filter.all" },
+  { id: RecordFilters.ISSUES, labelKey: "records.filter.issues" },
+  { id: RecordFilters.ERRORS, labelKey: "records.filter.errors" },
 ];
 
 interface RecordsTableProps {
@@ -33,6 +34,7 @@ interface RecordsTableProps {
 
 /** Every data row of one document, one column per template column. Click a cell to fix its value. */
 export function RecordsTable({ batch, document, editable, onShowInOriginal }: RecordsTableProps) {
+  const { t } = useTranslation("batches");
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<RecordFilter>(RecordFilters.ALL);
   const [removing, setRemoving] = useState<DocumentRecord | null>(null);
@@ -45,8 +47,8 @@ export function RecordsTable({ batch, document, editable, onShowInOriginal }: Re
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-body">
-          {document.record_count.toLocaleString()} {document.record_count === 1 ? "row" : "rows"} in this file
-          {filter !== RecordFilters.ALL && records.data ? ` · ${total.toLocaleString()} shown` : ""}
+          {t("records.inFile", { count: document.record_count, formatted: document.record_count.toLocaleString() })}
+          {filter !== RecordFilters.ALL && records.data ? ` · ${t("records.shown", { count: total, formatted: total.toLocaleString() })}` : ""}
         </p>
         <Select
           value={filter}
@@ -55,13 +57,13 @@ export function RecordsTable({ batch, document, editable, onShowInOriginal }: Re
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-full sm:w-64" aria-label="Show rows">
+          <SelectTrigger className="h-9 w-full sm:w-64" aria-label={t("records.filterAria")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {FILTER_OPTIONS.map((option) => (
               <SelectItem key={option.id} value={option.id}>
-                {option.label}
+                {t(option.labelKey)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -75,25 +77,25 @@ export function RecordsTable({ batch, document, editable, onShowInOriginal }: Re
       ) : rows.length === 0 ? (
         <EmptyState
           icon={<Rows3 />}
-          title={filter === RecordFilters.ALL ? "No rows" : "Nothing to fix"}
-          description={filter === RecordFilters.ALL ? "No data rows were found in this file." : "No rows match this filter."}
+          title={filter === RecordFilters.ALL ? t("records.emptyTitle") : t("records.noMatchTitle")}
+          description={filter === RecordFilters.ALL ? t("records.emptyDescription") : t("records.noMatchDescription")}
         />
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">Click a cell to change it. Enter saves, Escape cancels.</p>
-          <div className="relative overflow-x-auto rounded-xl border bg-card" role="region" aria-label="Rows of this document" tabIndex={0}>
+          <p className="text-xs text-muted-foreground">{t("records.hint")}</p>
+          <div className="relative overflow-x-auto rounded-xl border bg-card" role="region" aria-label={t("records.regionAria")} tabIndex={0}>
             <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
               <thead>
                 <tr>
                   <th scope="col" className="sticky left-0 top-0 z-20 w-36 min-w-36 border-b border-r bg-surface-soft p-2 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Row
+                    {t("records.rowHeader")}
                   </th>
                   {batch.columns.map((column) => (
                     <th key={column.key} scope="col" className="min-w-36 max-w-64 border-b bg-surface-soft px-2 py-2 text-left text-xs font-medium text-muted-foreground">
                       <span className="line-clamp-2">
                         {column.name}
                         {column.required && (
-                          <span className="text-destructive" aria-label="required">
+                          <span className="text-destructive" aria-label={t("records.required")}>
                             {" "}
                             *
                           </span>
@@ -115,7 +117,7 @@ export function RecordsTable({ batch, document, editable, onShowInOriginal }: Re
                             <span className="block truncate text-sm text-ink">{record.label}</span>
                             {record.error_count > 0 && (
                               <span className="text-[11px] text-destructive">
-                                {record.error_count} {record.error_count === 1 ? "error" : "errors"}
+                                {t("counts.errors", { count: record.error_count })}
                               </span>
                             )}
                           </div>
@@ -132,21 +134,21 @@ export function RecordsTable({ batch, document, editable, onShowInOriginal }: Re
                           {/* Modal: inside the (modal) sheet a non-modal menu would not receive clicks. */}
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label={`Actions for ${record.label}`}>
+                              <Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label={t("records.actionsFor", { label: record.label })}>
                                 <MoreVertical aria-hidden="true" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start">
                               <DropdownMenuItem onSelect={() => onShowInOriginal(record)}>
                                 <Eye aria-hidden="true" />
-                                Show in the original
+                                {t("records.showInOriginal")}
                               </DropdownMenuItem>
                               {editable && (
                                 <>
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setRemoving(record)}>
                                     <Trash2 aria-hidden="true" />
-                                    Remove this row
+                                    {t("records.removeRow")}
                                   </DropdownMenuItem>
                                 </>
                               )}
@@ -164,7 +166,7 @@ export function RecordsTable({ batch, document, editable, onShowInOriginal }: Re
                             issues={record.issues.filter((issue) => issue.column_key === column.key)}
                             dateFormat={batch.date_format}
                             readOnly={!editable}
-                            readOnlyReason="This document is being read again"
+                            readOnlyReason={t("records.readOnlyReason")}
                           />
                         </td>
                       ))}
@@ -182,9 +184,9 @@ export function RecordsTable({ batch, document, editable, onShowInOriginal }: Re
         isOpen={!!removing}
         onClose={() => setRemoving(null)}
         onConfirm={() => removing && removeRecord.mutate(removing.id, { onSettled: () => setRemoving(null) })}
-        title="Remove this row?"
-        description={`"${removing?.label ?? ""}" will not be exported. Use this for lines that are not real records, such as a heading or a total. Earlier exports are not changed.`}
-        confirmText="Remove"
+        title={t("records.removeTitle")}
+        description={t("records.removeDescription", { label: removing?.label ?? "" })}
+        confirmText={t("records.removeConfirm")}
         variant="destructive"
         isLoading={removeRecord.isPending}
       />

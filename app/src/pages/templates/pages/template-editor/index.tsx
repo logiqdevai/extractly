@@ -1,5 +1,6 @@
 import { useMemo, useState, type FC } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { ErrorState } from "@/components/ui/error-state";
@@ -65,12 +66,13 @@ function toDto(values: TemplateFormValues) {
 
 /** Create a template, edit one, or review the columns read from an imported Excel file. */
 const TemplateEditorPage: FC = () => {
+  const { t } = useTranslation("templates");
   const { templateId } = useParams();
   const isEdit = !!templateId;
   const navigate = useNavigate();
   const location = useLocation();
   const draft = (location.state as EditorLocationState | null)?.draft;
-  usePageMetadata({ title: `${isEdit ? "Edit template" : "New template"} · Extractly` });
+  usePageMetadata({ title: t(isEdit ? "metaTitle.edit" : "metaTitle.new") });
 
   const template = useTemplate(templateId);
   const createTemplate = useCreateTemplate();
@@ -96,7 +98,7 @@ const TemplateEditorPage: FC = () => {
     else createTemplate.mutate(dto, done);
   };
 
-  const title = isEdit ? template.data?.name ?? "Edit template" : draft ? "Check the imported columns" : "New template";
+  const title = isEdit ? template.data?.name ?? t("editor.editTitle") : draft ? t("editor.importedTitle") : t("editor.newTitle");
 
   return (
     <>
@@ -104,17 +106,17 @@ const TemplateEditorPage: FC = () => {
         eyebrow={
           <Link to={Routes.templates.root} className="inline-flex items-center gap-1 hover:text-ink">
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Templates
+            {t("editor.back")}
           </Link>
         }
         title={title}
-        description={isEdit ? "Changes apply to new batches. Batches you already started keep their columns." : "List the columns you want in your Excel file."}
+        description={isEdit ? t("editor.editDescription") : t("editor.newDescription")}
       />
 
       {draft && !isEdit && draft.warnings.length > 0 && (
         <Alert>
           <AlertTriangle className="size-4" aria-hidden="true" />
-          <AlertTitle>Please check</AlertTitle>
+          <AlertTitle>{t("editor.warningsTitle")}</AlertTitle>
           <AlertDescription>
             <ul className="list-disc space-y-0.5 pl-4">
               {draft.warnings.map((warning) => (
@@ -141,11 +143,11 @@ const TemplateEditorPage: FC = () => {
           onCancel={requestClose}
           onDirtyChange={setDirty}
           isSaving={createTemplate.isPending || updateTemplate.isPending}
-          submitLabel={isEdit ? "Save changes" : "Save template"}
+          submitLabel={isEdit ? t("editor.saveChanges") : t("editor.saveTemplate")}
         />
       )}
 
-      <UnsavedChangesDialog {...dialogProps} description="Your changes to this template have not been saved. If you leave now, they will be lost." discardText="Leave without saving" />
+      <UnsavedChangesDialog {...dialogProps} description={t("editor.unsavedDescription")} discardText={t("editor.discard")} />
     </>
   );
 };

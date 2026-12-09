@@ -1,17 +1,18 @@
+import { t } from "@/i18n";
 import { ColumnTypes, type ColumnType } from "@/features/templates/interfaces/templates.interfaces";
 
 export const ColumnTypeFormOptions: { id: ColumnType; label: string }[] = [
-  { id: ColumnTypes.TEXT, label: "Text" },
-  { id: ColumnTypes.NUMBER, label: "Number" },
-  { id: ColumnTypes.AMOUNT, label: "Amount" },
-  { id: ColumnTypes.DATE, label: "Date" },
-  { id: ColumnTypes.PERCENTAGE, label: "Percentage" },
+  { id: ColumnTypes.TEXT, get label() { return t("templates:options.types.TEXT"); } },
+  { id: ColumnTypes.NUMBER, get label() { return t("templates:options.types.NUMBER"); } },
+  { id: ColumnTypes.AMOUNT, get label() { return t("templates:options.types.AMOUNT"); } },
+  { id: ColumnTypes.DATE, get label() { return t("templates:options.types.DATE"); } },
+  { id: ColumnTypes.PERCENTAGE, get label() { return t("templates:options.types.PERCENTAGE"); } },
 ];
 
 export const ColumnTypeDescriptionOptions: Record<ColumnType, string> = {
-  [ColumnTypes.TEXT]: "Copied as written",
-  [ColumnTypes.NUMBER]: "Whole or decimal number",
-  [ColumnTypes.AMOUNT]: "Money, 2 decimals",
-  [ColumnTypes.DATE]: "Real Excel date",
-  [ColumnTypes.PERCENTAGE]: "e.g. 24%",
+  get [ColumnTypes.TEXT]() { return t("templates:options.typeDescriptions.TEXT"); },
+  get [ColumnTypes.NUMBER]() { return t("templates:options.typeDescriptions.NUMBER"); },
+  get [ColumnTypes.AMOUNT]() { return t("templates:options.typeDescriptions.AMOUNT"); },
+  get [ColumnTypes.DATE]() { return t("templates:options.typeDescriptions.DATE"); },
+  get [ColumnTypes.PERCENTAGE]() { return t("templates:options.typeDescriptions.PERCENTAGE"); },
 };

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
+import { t } from "@/i18n";
 import { BATCHES_KEY, DASHBOARD_KEY } from "@/features/batches/hooks/use-batches";
 import type { PageQuery } from "@/interfaces/pagination/pagination.interface";
 import { createExport, downloadExport, getBatchExports, getExports } from "../services/exports.services";
@@ -23,8 +24,8 @@ export function useBatchExports(batchId: string | undefined, query: PageQuery = 
 export function useDownloadExport() {
   return useMutation({
     mutationFn: (record: ExportRecord) => downloadExport(record),
-    onSuccess: (_, record) => toast({ title: "Download started", description: record.file_name, duration: 2000 }),
-    onError: (error: Error) => toast({ title: "Could not download", description: error.message, variant: "error" }),
+    onSuccess: (_, record) => toast({ title: t("exports:toasts.downloadStarted"), description: record.file_name, duration: 2000 }),
+    onError: (error: Error) => toast({ title: t("exports:toasts.downloadFailed"), description: error.message, variant: "error" }),
   });
 }
 
@@ -41,11 +42,11 @@ export function useCreateExport(batchId: string) {
       queryClient.invalidateQueries({ queryKey: [EXPORTS_KEY] });
       queryClient.invalidateQueries({ queryKey: [BATCHES_KEY] });
       queryClient.invalidateQueries({ queryKey: [DASHBOARD_KEY] });
-      toast({ title: "Excel file ready", description: `${record.record_count} records in ${record.file_name}` });
+      toast({ title: t("exports:toasts.ready"), description: t("exports:toasts.readyDescription", { count: record.record_count, fileName: record.file_name }) });
     },
     onError: (error: Error) => {
       queryClient.invalidateQueries({ queryKey: [EXPORTS_KEY] });
-      toast({ title: "Could not export", description: error.message, variant: "error" });
+      toast({ title: t("exports:toasts.exportFailed"), description: error.message, variant: "error" });
     },
   });
 }

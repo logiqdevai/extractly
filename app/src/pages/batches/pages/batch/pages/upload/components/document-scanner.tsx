@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Check, ImagePlus, RotateCcw, RotateCw, Sparkles, Trash2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -35,6 +36,14 @@ interface DocumentScannerProps {
   onComplete: (file: File) => void;
 }
 
+const CameraErrors = {
+  UNSUPPORTED: "unsupported",
+  BLOCKED: "blocked",
+  FAILED: "failed",
+  PHOTO_FAILED: "photoFailed",
+} as const;
+type CameraError = (typeof CameraErrors)[keyof typeof CameraErrors];
+
 function cameraSupported() {
   return typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
 }
@@ -44,11 +53,12 @@ function cameraSupported() {
  * and get one PDF. Pages stay in memory and are never saved anywhere.
  */
 export function DocumentScanner({ open, onOpenChange, onComplete }: DocumentScannerProps) {
+  const { t } = useTranslation("batches");
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>(Steps.CAMERA);
-  const [cameraError, setCameraError] = useState<string | null>(cameraSupported() ? null : "This browser can't open the camera here. Take a photo instead.");
+  const [cameraError, setCameraError] = useState<CameraError | null>(cameraSupported() ? null : CameraErrors.UNSUPPORTED);
   const [cameraReady, setCameraReady] = useState(false);
   const [capture, setCapture] = useState<Capture | null>(null);
   const [improve, setImprove] = useState(true);
@@ -77,7 +87,7 @@ export function DocumentScanner({ open, onOpenChange, onComplete }: DocumentScan
       setCameraReady(true);
     } catch (error) {
       const name = (error as DOMException).name;
-      setCameraError(name === "NotAllowedError" ? "Camera access was blocked. Allow it in your browser settings, or take a photo instead." : "The camera could not be opened. Take a photo instead.");
+      setCameraError(name === "NotAllowedError" ? CameraErrors.BLOCKED : CameraErrors.FAILED);
     }
   }, []);
 
@@ -122,7 +132,7 @@ export function DocumentScanner({ open, onOpenChange, onComplete }: DocumentScan
     try {
       beginAdjust(await canvasFromFile(file));
     } catch {
-      setCameraError("That photo could not be opened. Try another one.");
+      setCameraError(CameraErrors.PHOTO_FAILED);
     } finally {
       setBusy(false);
     }
@@ -178,12 +188,12 @@ export function DocumentScanner({ open, onOpenChange, onComplete }: DocumentScan
         >
           <div className="flex items-center justify-between gap-2 px-4 py-3">
             <div className="min-w-0">
-              <DialogTitle className="text-lg text-white">{step === Steps.ADJUST ? "Adjust the corners" : "Scan pages"}</DialogTitle>
+              <DialogTitle className="text-lg text-white">{step === Steps.ADJUST ? t("scanner.adjustTitle") : t("scanner.title")}</DialogTitle>
               <DialogDescription className="text-xs text-white/70">
-                {step === Steps.ADJUST ? "Drag the dots onto the page corners." : `${pages.length} ${pages.length === 1 ? "page" : "pages"} scanned. Pages stay on this device until you upload.`}
+                {step === Steps.ADJUST ? t("scanner.adjustHint") : t("scanner.scannedHint", { count: pages.length })}
               </DialogDescription>
             </div>
-            <Button variant="ghost" size="icon" className="size-10 shrink-0 text-white hover:bg-white/10 hover:text-white" onClick={requestClose} aria-label="Close scanner" disabled={busy}>
+            <Button variant="ghost" size="icon" className="size-10 shrink-0 text-white hover:bg-white/10 hover:text-white" onClick={requestClose} aria-label={t("scanner.close")} disabled={busy}>
               <X aria-hidden="true" />
             </Button>
           </div>
@@ -191,14 +201,14 @@ export function DocumentScanner({ open, onOpenChange, onComplete }: DocumentScan
           <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black">
             {step === Steps.CAMERA && (
               <>
-                <video ref={videoRef} className="size-full object-contain" playsInline muted autoPlay aria-label="Camera preview" />
+                <video ref={videoRef} className="size-full object-contain" playsInline muted autoPlay aria-label={t("scanner.cameraPreview")} />
                 {(cameraError || !cameraReady) && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
-                    <p className="max-w-sm text-sm text-white/80">{cameraError ?? "Opening the camera…"}</p>
+                    <p className="max-w-sm text-sm text-white/80">{cameraError ? t(`scanner.errors.${cameraError}`) : t("scanner.opening")}</p>
                     {cameraError && (
                       <Button className="h-11" onClick={() => photoInputRef.current?.click()} loading={busy}>
                         <ImagePlus aria-hidden="true" />
-                        Take a photo
+                        {t("scanner.takePhoto")}
                       </Button>
                     )}
                   </div>
@@ -213,15 +223,15 @@ export function DocumentScanner({ open, onOpenChange, onComplete }: DocumentScan
           </div>
 
           {pages.length > 0 && step === Steps.CAMERA && (
-            <ol className="flex gap-2 overflow-x-auto bg-surface-dark px-4 pt-3" aria-label="Scanned pages">
+            <ol className="flex gap-2 overflow-x-auto bg-surface-dark px-4 pt-3" aria-label={t("scanner.scannedPages")}>
               {pages.map((page, index) => (
                 <li key={page.id} className="relative shrink-0">
-                  <img src={page.url} alt={`Page ${index + 1}`} className="h-16 w-12 rounded border border-white/20 object-cover" />
+                  <img src={page.url} alt={t("scanner.page", { number: index + 1 })} className="h-16 w-12 rounded border border-white/20 object-cover" />
                   <button
                     type="button"
                     onClick={() => removePage(page.id)}
                     className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-destructive text-white"
-                    aria-label={`Remove page ${index + 1}`}
+                    aria-label={t("scanner.removePage", { number: index + 1 })}
                   >
                     <Trash2 className="size-3" aria-hidden="true" />
                   </button>
@@ -235,36 +245,36 @@ export function DocumentScanner({ open, onOpenChange, onComplete }: DocumentScan
               <>
                 <Button variant="ghost" className="h-11 text-white hover:bg-white/10 hover:text-white" onClick={() => photoInputRef.current?.click()} disabled={busy}>
                   <ImagePlus aria-hidden="true" />
-                  <span className="hidden sm:inline">Photo</span>
+                  <span className="hidden sm:inline">{t("scanner.photo")}</span>
                 </Button>
                 <button
                   type="button"
                   onClick={takePhoto}
                   disabled={!cameraReady || busy}
                   className="flex size-16 items-center justify-center rounded-full border-4 border-white bg-white/20 transition-transform active:scale-95 disabled:opacity-40"
-                  aria-label="Take picture"
+                  aria-label={t("scanner.takePicture")}
                 >
                   <Camera className="size-6" aria-hidden="true" />
                 </button>
                 <Button className="h-11" onClick={finish} disabled={!pages.length} loading={busy}>
                   <Check aria-hidden="true" />
-                  Done{pages.length ? ` (${pages.length})` : ""}
+                  {t("scanner.done")}{pages.length ? ` (${pages.length})` : ""}
                 </Button>
               </>
             ) : (
               <>
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" className="size-11 text-white hover:bg-white/10 hover:text-white" onClick={() => rotateCapture(-1)} aria-label="Rotate left" disabled={busy}>
+                  <Button variant="ghost" size="icon" className="size-11 text-white hover:bg-white/10 hover:text-white" onClick={() => rotateCapture(-1)} aria-label={t("scanner.rotateLeft")} disabled={busy}>
                     <RotateCcw aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="size-11 text-white hover:bg-white/10 hover:text-white" onClick={() => rotateCapture(1)} aria-label="Rotate right" disabled={busy}>
+                  <Button variant="ghost" size="icon" className="size-11 text-white hover:bg-white/10 hover:text-white" onClick={() => rotateCapture(1)} aria-label={t("scanner.rotateRight")} disabled={busy}>
                     <RotateCw aria-hidden="true" />
                   </Button>
                   <div className="ml-2 flex items-center gap-2">
                     <Switch id="scanner-enhance" checked={improve} onCheckedChange={setImprove} />
                     <Label htmlFor="scanner-enhance" className="flex items-center gap-1 text-white">
                       <Sparkles className="size-4" aria-hidden="true" />
-                      Enhance
+                      {t("scanner.enhance")}
                     </Label>
                   </div>
                 </div>
@@ -278,10 +288,10 @@ export function DocumentScanner({ open, onOpenChange, onComplete }: DocumentScan
                     }}
                     disabled={busy}
                   >
-                    Retake
+                    {t("scanner.retake")}
                   </Button>
                   <Button className="h-11" onClick={keepPage} loading={busy}>
-                    Keep page
+                    {t("scanner.keepPage")}
                   </Button>
                 </div>
               </>
@@ -295,7 +305,7 @@ export function DocumentScanner({ open, onOpenChange, onComplete }: DocumentScan
             capture="environment"
             className="sr-only"
             tabIndex={-1}
-            aria-label="Photo of a page"
+            aria-label={t("scanner.photoInput")}
             onChange={(event) => {
               void openPhotoFile(event.target.files?.[0]);
               event.target.value = "";
@@ -303,7 +313,7 @@ export function DocumentScanner({ open, onOpenChange, onComplete }: DocumentScan
           />
         </DialogContent>
       </Dialog>
-      <UnsavedChangesDialog {...dialogProps} title="Discard scanned pages?" description="The pages you scanned have not been uploaded. If you close now, they will be lost." discardText="Discard pages" />
+      <UnsavedChangesDialog {...dialogProps} title={t("scanner.discardTitle")} description={t("scanner.discardDescription")} discardText={t("scanner.discardConfirm")} />
     </>
   );
 }

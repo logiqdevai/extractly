@@ -1,0 +1,29 @@
+{
+  "metaTitle": "Εξαγωγές · Extractly",
+  "title": "Εξαγωγές",
+  "description": "Όλα τα αρχεία Excel που έχετε δημιουργήσει. Οι λήψεις ξαναδημιουργούνται από το αποθηκευμένο στιγμιότυπο, επομένως δεν αλλάζουν ποτέ.",
+  "empty": {
+    "title": "Δεν υπάρχουν εξαγωγές ακόμα",
+    "description": "Εγκρίνετε έγγραφα σε μια παρτίδα και εξαγάγετέ τα σε Excel."
+  },
+  "list": {
+    "records_one": "{{count}} εγγραφή",
+    "records_other": "{{count}} εγγραφές",
+    "download": "Λήψη",
+    "downloadFile": "Λήψη του {{fileName}}"
+  },
+  "toasts": {
+    "downloadStarted": "Η λήψη ξεκίνησε",
+    "downloadFailed": "Δεν ήταν δυνατή η λήψη",
+    "ready": "Το αρχείο Excel είναι έτοιμο",
+    "readyDescription_one": "{{count}} εγγραφή στο {{fileName}}",
+    "readyDescription_other": "{{count}} εγγραφές στο {{fileName}}",
+    "exportFailed": "Δεν ήταν δυνατή η εξαγωγή"
+  },
+  "errors": {
+    "create": "Δεν ήταν δυνατή η δημιουργία του αρχείου Excel.",
+    "loadHistory": "Δεν ήταν δυνατή η φόρτωση του ιστορικού εξαγωγών.",
+    "load": "Δεν ήταν δυνατή η φόρτωση των εξαγωγών.",
+    "download": "Δεν ήταν δυνατή η λήψη του αρχείου Excel."
+  }
+}

@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { FilePlus2, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,20 +15,21 @@ import { Routes } from "@/routes/routes";
 import { BatchCard } from "@/pages/batches/components/batch-card";
 
 const DashboardPage: FC = () => {
-  usePageMetadata({ title: "Dashboard · Extractly" });
+  const { t } = useTranslation("dashboard");
+  usePageMetadata({ title: t("metaTitle") });
   const { data, isLoading, isError, error, refetch } = useDashboard();
   const hasTemplates = (data?.templates ?? 0) > 0;
 
   return (
     <>
       <PageHeader
-        title="Dashboard"
-        description="Your documents at a glance."
+        title={t("title")}
+        description={t("description")}
         actions={
           <Button asChild>
             <Link to={hasTemplates || isLoading ? Routes.batches.new : Routes.templates.new}>
               <FilePlus2 aria-hidden="true" />
-              {hasTemplates || isLoading ? "New batch" : "Create a template"}
+              {hasTemplates || isLoading ? t("actions.newBatch") : t("actions.createTemplate")}
             </Link>
           </Button>
         }
@@ -46,19 +48,19 @@ const DashboardPage: FC = () => {
         </>
       ) : (
         <>
-          <section aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard label="Documents" value={data.documents} hint={`${data.processed} processed`} />
-            <StatCard label="Needs review" value={data.needs_review} tone={data.needs_review ? "warning" : "default"} hint={data.processing ? `${data.processing} still reading` : undefined} />
-            <StatCard label="Approved" value={data.approved} tone="success" hint={data.failed ? `${data.failed} failed` : undefined} />
-            <StatCard label="Exports" value={data.exports} hint={`${data.batches} ${data.batches === 1 ? "batch" : "batches"}`} />
+          <section aria-label={t("totalsLabel")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard label={t("stats.documents")} value={data.documents} hint={t("stats.processedHint", { count: data.processed })} />
+            <StatCard label={t("stats.needsReview")} value={data.needs_review} tone={data.needs_review ? "warning" : "default"} hint={data.processing ? t("stats.stillReadingHint", { count: data.processing }) : undefined} />
+            <StatCard label={t("stats.approved")} value={data.approved} tone="success" hint={data.failed ? t("stats.failedHint", { count: data.failed }) : undefined} />
+            <StatCard label={t("stats.exports")} value={data.exports} hint={t("stats.batchesHint", { count: data.batches })} />
           </section>
 
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-2xl text-ink">Recent batches</h2>
+              <h2 className="text-2xl text-ink">{t("recentBatches")}</h2>
               {data.recent_batches.length > 0 && (
                 <Button variant="link" asChild className="px-0">
-                  <Link to={Routes.batches.root}>See all</Link>
+                  <Link to={Routes.batches.root}>{t("actions.seeAll")}</Link>
                 </Button>
               )}
             </div>
@@ -66,26 +68,26 @@ const DashboardPage: FC = () => {
               hasTemplates ? (
                 <EmptyState
                   icon={<FolderOpen />}
-                  title="No batches yet"
-                  description="A batch is a group of documents read with one template, for example this month's invoices."
+                  title={t("empty.noBatchesTitle")}
+                  description={t("empty.noBatchesDescription")}
                   action={
                     <Button asChild>
-                      <Link to={Routes.batches.new}>Start a batch</Link>
+                      <Link to={Routes.batches.new}>{t("actions.startBatch")}</Link>
                     </Button>
                   }
                 />
               ) : (
                 <EmptyState
                   icon={<FolderOpen />}
-                  title="Start with a template"
-                  description="A template lists the Excel columns you want filled in. Build one or import an existing Excel file."
+                  title={t("empty.startWithTemplateTitle")}
+                  description={t("empty.startWithTemplateDescription")}
                   action={
                     <div className="flex flex-wrap justify-center gap-2">
                       <Button asChild>
-                        <Link to={Routes.templates.new}>Create a template</Link>
+                        <Link to={Routes.templates.new}>{t("actions.createTemplate")}</Link>
                       </Button>
                       <Button variant="outline" asChild>
-                        <Link to={Routes.templates.import}>Import from Excel</Link>
+                        <Link to={Routes.templates.import}>{t("actions.importFromExcel")}</Link>
                       </Button>
                     </div>
                   }

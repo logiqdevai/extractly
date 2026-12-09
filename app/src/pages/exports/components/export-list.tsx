@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDownloadExport } from "@/features/exports/hooks/use-exports";
@@ -14,6 +15,7 @@ interface ExportListProps {
 
 /** Saved exports. Each download rebuilds the Excel file from the saved snapshot. */
 export function ExportList({ exports, showBatch }: ExportListProps) {
+  const { t } = useTranslation("exports");
   const download = useDownloadExport();
   return (
     <ul className="divide-y rounded-xl border bg-card">
@@ -23,7 +25,7 @@ export function ExportList({ exports, showBatch }: ExportListProps) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-ink">{record.file_name}</p>
             <p className="truncate text-xs text-muted-foreground">
-              {record.record_count} {record.record_count === 1 ? "record" : "records"} · {formatDateTime(record.created_at)}
+              {t("list.records", { count: record.record_count })} · {formatDateTime(record.created_at)}
               {showBatch && (
                 <>
                   {" · "}
@@ -40,10 +42,10 @@ export function ExportList({ exports, showBatch }: ExportListProps) {
             className="h-9 shrink-0"
             onClick={() => download.mutate(record)}
             loading={download.isPending && download.variables?.id === record.id}
-            aria-label={`Download ${record.file_name}`}
+            aria-label={t("list.downloadFile", { fileName: record.file_name })}
           >
             <Download aria-hidden="true" />
-            <span className="hidden sm:inline">Download</span>
+            <span className="hidden sm:inline">{t("list.download")}</span>
           </Button>
         </li>
       ))}

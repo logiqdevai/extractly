@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, FileUp, MoreVertical, RefreshCw, RotateCw, Trash2, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -42,6 +43,7 @@ interface DocumentDetailSheetProps {
 
 /** Everything about one uploaded file: all of its rows (editable), the original, history, and actions. */
 export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDetailSheetProps) {
+  const { t } = useTranslation("batches");
   const document = useDocument(documentId);
   const approve = useApproveDocument();
   const unapprove = useUnapproveDocument();
@@ -77,7 +79,7 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
       <Sheet open={!!documentId} onOpenChange={(open) => !open && onClose()}>
         <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-full lg:max-w-[min(100vw,96rem)]" onInteractOutside={(event) => event.preventDefault()}>
           <SheetHeader className="space-y-1 border-b p-4 pr-12 text-left">
-            <SheetTitle className="truncate font-display text-xl font-normal text-ink">{data?.file_name ?? "Document"}</SheetTitle>
+            <SheetTitle className="truncate font-display text-xl font-normal text-ink">{data?.file_name ?? t("detail.fallbackTitle")}</SheetTitle>
             <SheetDescription asChild>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {data ? (
@@ -85,13 +87,13 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
                     <DocumentStatusBadge status={data.status} approved={!!data.approved_at} />
                     {extracted && (
                       <span>
-                        {data.record_count.toLocaleString()} {data.record_count === 1 ? "row" : "rows"}
-                        {data.error_count > 0 ? ` · ${data.error_count} ${data.error_count === 1 ? "error" : "errors"}` : ""}
-                        {data.warning_count > 0 ? ` · ${data.warning_count} ${data.warning_count === 1 ? "warning" : "warnings"}` : ""} ·
+                        {t("counts.rows", { count: data.record_count, formatted: data.record_count.toLocaleString() })}
+                        {data.error_count > 0 ? ` · ${t("counts.errors", { count: data.error_count })}` : ""}
+                        {data.warning_count > 0 ? ` · ${t("counts.warnings", { count: data.warning_count })}` : ""} ·
                       </span>
                     )}
                     <span>{formatBytes(data.size_bytes)}</span>
-                    {data.page_count ? <span>· {data.page_count} {data.page_count === 1 ? "page" : "pages"}</span> : null}
+                    {data.page_count ? <span>· {t("counts.pages", { count: data.page_count })}</span> : null}
                   </>
                 ) : (
                   <Skeleton className="h-4 w-40" />
@@ -131,20 +133,20 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
               <Tabs value={tab} onValueChange={setTab} className="min-w-0">
                 <TabsList className="w-full sm:w-auto">
                   <TabsTrigger value="rows" className="flex-1">
-                    Rows
+                    {t("detail.tabs.rows")}
                   </TabsTrigger>
                   <TabsTrigger value="original" className="flex-1">
-                    Original
+                    {t("detail.tabs.original")}
                   </TabsTrigger>
                   <TabsTrigger value="history" className="flex-1">
-                    History
+                    {t("detail.tabs.history")}
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="rows" className="mt-3">
                   {extracted ? (
                     <RecordsTable batch={batch} document={data} editable={extracted} onShowInOriginal={showInOriginal} />
                   ) : (
-                    <p className="rounded-lg bg-surface-card p-3 text-sm text-body">{data.status === DocumentStatuses.FAILED ? "No rows could be read from this file." : "This file is still being read. Its rows appear here when it finishes."}</p>
+                    <p className="rounded-lg bg-surface-card p-3 text-sm text-body">{data.status === DocumentStatuses.FAILED ? t("detail.noRows") : t("detail.stillReading")}</p>
                   )}
                 </TabsContent>
                 <TabsContent value="original" className="mt-3">
@@ -163,42 +165,42 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="h-10">
                     <MoreVertical aria-hidden="true" />
-                    More
+                    {t("detail.more")}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                   {data.status === DocumentStatuses.FAILED && !data.needs_file && !isUnreadable(data) && (
                     <DropdownMenuItem onSelect={() => retry.mutate(data.id)}>
                       <RotateCw aria-hidden="true" />
-                      Try again
+                      {t("processing.retry")}
                     </DropdownMenuItem>
                   )}
                   {data.has_text && EXTRACTED.includes(data.status) && (
                     <DropdownMenuItem onSelect={() => setPending(PendingActions.REEXTRACT)}>
                       <RefreshCw aria-hidden="true" />
-                      Read the data again
+                      {t("detail.reextract")}
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
                     <FileUp aria-hidden="true" />
-                    Upload the file again
+                    {t("detail.reupload")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setPending(PendingActions.DELETE)}>
                     <Trash2 aria-hidden="true" />
-                    Remove from batch
+                    {t("detail.remove")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               {data.approved_at ? (
                 <Button variant="outline" className="h-10" onClick={() => unapprove.mutate(data.id)} loading={unapprove.isPending}>
                   <Undo2 aria-hidden="true" />
-                  Undo approval
+                  {t("detail.unapprove")}
                 </Button>
               ) : (
-                <Button className="h-10" onClick={() => approve.mutate(data.id)} disabled={!canApprove} loading={approve.isPending} title={canApprove ? undefined : "Fix the errors first"}>
+                <Button className="h-10" onClick={() => approve.mutate(data.id)} disabled={!canApprove} loading={approve.isPending} title={canApprove ? undefined : t("detail.fixErrorsFirst")}>
                   <CheckCircle2 aria-hidden="true" />
-                  Approve
+                  {t("detail.approve")}
                 </Button>
               )}
               <input
@@ -207,7 +209,7 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
                 accept={ACCEPTED_FILE_INPUT}
                 className="sr-only"
                 tabIndex={-1}
-                aria-label="Replacement file"
+                aria-label={t("detail.replacementFile")}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) reupload.mutate({ id: data.id, file });
@@ -229,9 +231,9 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
             onSettled: () => setPending(null),
           })
         }
-        title="Remove this document?"
-        description={`"${data?.file_name ?? ""}" and its extracted values will be removed from the batch. Earlier exports are not changed.`}
-        confirmText="Remove"
+        title={t("detail.removeTitle")}
+        description={t("detail.removeDescription", { name: data?.file_name ?? "" })}
+        confirmText={t("detail.removeConfirm")}
         variant="destructive"
         isLoading={remove.isPending}
       />
@@ -239,9 +241,9 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
         isOpen={pending === PendingActions.REEXTRACT}
         onClose={() => setPending(null)}
         onConfirm={() => data && reextract.mutate(data.id, { onSettled: () => setPending(null) })}
-        title="Read the data again?"
-        description="The AI reads the stored text again and replaces the values, including your edits. Every earlier value stays in the history, and the approval is removed."
-        confirmText="Read again"
+        title={t("detail.reextractTitle")}
+        description={t("detail.reextractDescription")}
+        confirmText={t("detail.reextractConfirm")}
         isLoading={reextract.isPending}
       />
     </>

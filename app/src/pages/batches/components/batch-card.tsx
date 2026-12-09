@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FileSpreadsheet } from "lucide-react";
 import { BatchProgressBar } from "@/components/ui/batch-progress-bar";
 import { Routes } from "@/routes/routes";
@@ -11,6 +12,7 @@ interface BatchCardProps {
 
 /** Batch summary used on the dashboard and in batch history. */
 export function BatchCard({ batch }: BatchCardProps) {
+  const { t } = useTranslation("batches");
   const { counts } = batch;
   const inProgress = counts.uploaded + counts.processing;
   return (
@@ -28,26 +30,26 @@ export function BatchCard({ batch }: BatchCardProps) {
         {batch.export_count > 0 && (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-surface-card px-2 py-0.5 text-xs text-body">
             <FileSpreadsheet className="size-3" aria-hidden="true" />
-            {batch.export_count} {batch.export_count === 1 ? "export" : "exports"}
+            {t("card.exports", { count: batch.export_count })}
           </span>
         )}
       </div>
       <BatchProgressBar counts={counts} />
       <dl className="grid grid-cols-4 gap-2 text-xs">
         <div>
-          <dt className="text-muted-foreground">Documents</dt>
+          <dt className="text-muted-foreground">{t("card.documents")}</dt>
           <dd className="font-medium tabular-nums text-ink">{counts.total}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Processed</dt>
+          <dt className="text-muted-foreground">{t("card.processed")}</dt>
           <dd className="font-medium tabular-nums text-ink">{counts.processed}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Review</dt>
+          <dt className="text-muted-foreground">{t("card.review")}</dt>
           <dd className="font-medium tabular-nums text-warning">{counts.needs_review}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Failed</dt>
+          <dt className="text-muted-foreground">{t("card.failed")}</dt>
           <dd className="font-medium tabular-nums text-destructive">{counts.failed}</dd>
         </div>
       </dl>

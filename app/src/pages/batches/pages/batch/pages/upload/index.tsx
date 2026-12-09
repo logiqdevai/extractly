@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent, type FC } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Camera, CheckCircle2, FileText, ShieldCheck, Upload, X, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -32,6 +33,7 @@ interface QueueItem {
 }
 
 const UploadPage: FC = () => {
+  const { t } = useTranslation("batches");
   const { batch } = useBatchContext();
   const limits = useUploadLimits();
   const upload = useUploadDocuments(batch.id);
@@ -51,9 +53,9 @@ const UploadPage: FC = () => {
     if (!files.length) return;
     const items = files.map<QueueItem>((file) => {
       const base = { id: crypto.randomUUID(), file, size: file.size };
-      if (!isAcceptedFileName(file.name)) return { ...base, state: ItemStates.REJECTED, message: "This file type isn't supported" };
-      if (maxFileMb && file.size > maxFileMb * 1024 * 1024) return { ...base, state: ItemStates.REJECTED, message: `Larger than ${maxFileMb} MB` };
-      if (file.size === 0) return { ...base, state: ItemStates.REJECTED, message: "The file is empty" };
+      if (!isAcceptedFileName(file.name)) return { ...base, state: ItemStates.REJECTED, message: t("upload.unsupportedType") };
+      if (maxFileMb && file.size > maxFileMb * 1024 * 1024) return { ...base, state: ItemStates.REJECTED, message: t("upload.tooLarge", { max: maxFileMb }) };
+      if (file.size === 0) return { ...base, state: ItemStates.REJECTED, message: t("upload.empty") };
       return { ...base, state: ItemStates.QUEUED };
     });
     setQueue((current) => [...current.filter((item) => item.state !== ItemStates.DONE || uploading), ...items]);
@@ -66,7 +68,7 @@ const UploadPage: FC = () => {
     setUploading(true);
     setProgress(0);
     const { chunks, tooLarge } = planUploadChunks(pending, limits.data);
-    update(new Set(tooLarge.map((item) => item.id)), (item) => ({ ...item, state: ItemStates.REJECTED, message: `Larger than ${limits.data?.max_file_size_mb} MB` }));
+    update(new Set(tooLarge.map((item) => item.id)), (item) => ({ ...item, state: ItemStates.REJECTED, message: t("upload.tooLarge", { max: limits.data?.max_file_size_mb }) }));
     const totalBytes = chunks.flat().reduce((sum, item) => sum + item.size, 0) || 1;
     let sentBytes = 0;
     let created = 0;
@@ -89,8 +91,8 @@ const UploadPage: FC = () => {
             const index = chunk.findIndex((sent) => sent.id === item.id);
             if (index === -1) return item;
             const outcome = result.results[index];
-            if (!outcome || outcome.outcome === UploadOutcomes.REJECTED) return { ...item, state: ItemStates.REJECTED, message: outcome?.error ?? "Not accepted" };
-            return { ...item, state: ItemStates.DONE, message: outcome.outcome === UploadOutcomes.REATTACHED ? "Matched to a document already in this batch" : outcome.row_count > 0 ? `${outcome.row_count.toLocaleString()} ${outcome.row_count === 1 ? "row" : "rows"} read from this file` : undefined };
+            if (!outcome || outcome.outcome === UploadOutcomes.REJECTED) return { ...item, state: ItemStates.REJECTED, message: outcome?.error ?? t("upload.notAccepted") };
+            return { ...item, state: ItemStates.DONE, message: outcome.outcome === UploadOutcomes.REATTACHED ? t("upload.reattached") : outcome.row_count > 0 ? t("upload.rowsRead", { count: outcome.row_count, formatted: outcome.row_count.toLocaleString() }) : undefined };
           }),
         );
       } catch (error) {
@@ -104,8 +106,8 @@ const UploadPage: FC = () => {
     setUploading(false);
     const accepted = created + reattached;
     toast({
-      title: accepted ? `${accepted} ${accepted === 1 ? "document" : "documents"} uploaded` : "Nothing was uploaded",
-      description: rejected ? `${rejected} could not be used. See the list for reasons.` : "Reading has started. You can watch it on the Processing step.",
+      title: accepted ? t("upload.toast.uploaded", { count: accepted }) : t("upload.toast.nothing"),
+      description: rejected ? t("upload.toast.rejected", { count: rejected }) : t("upload.toast.started"),
       variant: rejected ? (accepted ? "warning" : "error") : "success",
     });
   };
@@ -132,11 +134,11 @@ const UploadPage: FC = () => {
         </div>
         <div className="space-y-1">
           <p className="font-medium text-ink">
-            <span className="hidden sm:inline">Drop invoices and receipts here</span>
-            <span className="sm:hidden">Add invoices and receipts</span>
+            <span className="hidden sm:inline">{t("upload.dropTitle")}</span>
+            <span className="sm:hidden">{t("upload.addTitle")}</span>
           </p>
           {limits.data ? (
-            <p className="text-sm text-muted-foreground">PDF, JPG, PNG, WEBP, Excel or CSV · up to {limits.data.max_file_size_mb} MB each · as many as you like</p>
+            <p className="text-sm text-muted-foreground">{t("upload.formats", { max: limits.data.max_file_size_mb })}</p>
           ) : (
             <Skeleton className="mx-auto h-4 w-64 max-w-full" />
           )}
@@ -144,11 +146,11 @@ const UploadPage: FC = () => {
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <Button className="h-11" onClick={() => inputRef.current?.click()} disabled={uploading}>
             <FileText aria-hidden="true" />
-            Choose files
+            {t("upload.chooseFiles")}
           </Button>
           <Button variant="outline" className="h-11" onClick={() => setScannerOpen(true)} disabled={uploading}>
             <Camera aria-hidden="true" />
-            Scan with camera
+            {t("upload.scan")}
           </Button>
         </div>
         <input
@@ -158,7 +160,7 @@ const UploadPage: FC = () => {
           accept={ACCEPTED_FILE_INPUT}
           className="sr-only"
           tabIndex={-1}
-          aria-label="Documents to upload"
+          aria-label={t("upload.inputAria")}
           onChange={(event) => {
             addFiles(Array.from(event.target.files ?? []));
             event.target.value = "";
@@ -168,36 +170,36 @@ const UploadPage: FC = () => {
 
       <p className="flex items-start gap-2 text-sm text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-        Files are read in memory and never stored. We keep only the text and values we find. Your originals stay on this device for the preview until you close the tab.
+        {t("upload.privacy")}
       </p>
 
       {queue.length > 0 && (
-        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4" aria-label="Files to upload">
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4" aria-label={t("upload.queueAria")}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium text-ink">
-              {pending.length > 0 ? `${pending.length} ${pending.length === 1 ? "file" : "files"} ready` : `${finished} uploaded`}
+              {pending.length > 0 ? t("upload.filesReady", { count: pending.length }) : t("upload.uploadedCount", { count: finished })}
               <span className="font-normal text-muted-foreground"> · {formatBytes(pending.reduce((sum, item) => sum + item.size, 0) || queue.reduce((sum, item) => sum + item.size, 0))}</span>
             </p>
             <div className="flex w-full gap-2 sm:w-auto">
               {!uploading && (
                 <Button variant="ghost" className="h-10 flex-1 sm:flex-none" onClick={() => setQueue([])}>
-                  Clear list
+                  {t("upload.clear")}
                 </Button>
               )}
               {pending.length > 0 || uploading ? (
                 <Button className="h-10 flex-1 sm:flex-none" onClick={startUpload} loading={uploading} disabled={!limits.data}>
-                  {uploading ? "Uploading…" : `Upload ${pending.length}`}
+                  {uploading ? t("upload.uploading") : t("upload.uploadN", { count: pending.length })}
                 </Button>
               ) : (
                 finished > 0 && (
                   <Button className="h-10 flex-1 sm:flex-none" asChild>
-                    <Link to={Routes.batches.processing(batch.id)}>Watch processing</Link>
+                    <Link to={Routes.batches.processing(batch.id)}>{t("upload.watch")}</Link>
                   </Button>
                 )
               )}
             </div>
           </div>
-          {uploading && <Progress value={progress} aria-label="Upload progress" />}
+          {uploading && <Progress value={progress} aria-label={t("upload.progressAria")} />}
           <ul className="max-h-[50dvh] divide-y overflow-y-auto">
             {queue.map((item) => (
               <li key={item.id} className="flex items-center gap-3 py-2">
@@ -217,7 +219,7 @@ const UploadPage: FC = () => {
                   <p className={cn("truncate text-xs", item.state === ItemStates.REJECTED ? "text-destructive" : "text-muted-foreground")}>{item.message ?? formatBytes(item.size)}</p>
                 </div>
                 {item.state === ItemStates.QUEUED && !uploading && (
-                  <Button variant="ghost" size="icon" className="size-8 shrink-0" onClick={() => setQueue((current) => current.filter((other) => other.id !== item.id))} aria-label={`Remove ${item.file.name}`}>
+                  <Button variant="ghost" size="icon" className="size-8 shrink-0" onClick={() => setQueue((current) => current.filter((other) => other.id !== item.id))} aria-label={t("upload.removeFile", { name: item.file.name })}>
                     <X aria-hidden="true" />
                   </Button>
                 )}
@@ -229,9 +231,9 @@ const UploadPage: FC = () => {
 
       {batch.counts.total > 0 && queue.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          This batch already has {batch.counts.total} {batch.counts.total === 1 ? "document" : "documents"}.{" "}
+          {t("upload.alreadyHas", { count: batch.counts.total })}{" "}
           <Link to={Routes.batches.review(batch.id)} className="font-medium text-primary hover:underline">
-            Go to review
+            {t("export.goToReview")}
           </Link>
         </p>
       )}

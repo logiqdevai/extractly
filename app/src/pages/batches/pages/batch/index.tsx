@@ -1,4 +1,5 @@
 import { useState, type FC } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, NavLink, Navigate, Outlet, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Columns3, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { RenameBatchDialog } from "./components/rename-batch-dialog";
 import { ChangeTemplateDialog } from "./components/change-template-dialog";
 
 function LiveIndicator({ state }: { state: StreamState }) {
+  useTranslation("shared");
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" role="status" aria-live="polite">
       <span
@@ -42,6 +44,7 @@ export function BatchIndexRedirect() {
 }
 
 const BatchLayout: FC = () => {
+  const { t } = useTranslation("batches");
   const { batchId = "" } = useParams();
   const navigate = useNavigate();
   const batch = useBatch(batchId);
@@ -50,12 +53,12 @@ const BatchLayout: FC = () => {
   const [renameOpen, setRenameOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  usePageMetadata({ title: `${batch.data?.name ?? "Batch"} · Extractly` });
+  usePageMetadata({ title: `${batch.data?.name ?? t("batch.fallbackName")} · Extractly` });
 
   if (batch.isError) {
     return (
       <ErrorState
-        title={batch.error && (batch.error as { status?: number }).status === 404 ? "Batch not found" : "Could not load the batch"}
+        title={batch.error && (batch.error as { status?: number }).status === 404 ? t("batch.notFound") : t("batch.loadError")}
         message={batch.error.message}
         onRetry={() => void batch.refetch()}
       />
@@ -65,10 +68,10 @@ const BatchLayout: FC = () => {
   const data = batch.data;
   const counts = data?.counts;
   const steps = [
-    { to: Routes.batches.upload(batchId), label: "Upload" },
-    { to: Routes.batches.processing(batchId), label: "Processing", badge: counts ? counts.uploaded + counts.processing : 0 },
-    { to: Routes.batches.review(batchId), label: "Review", badge: counts?.needs_review ?? 0 },
-    { to: Routes.batches.export(batchId), label: "Export" },
+    { to: Routes.batches.upload(batchId), label: t("batch.steps.upload") },
+    { to: Routes.batches.processing(batchId), label: t("batch.steps.processing"), badge: counts ? counts.uploaded + counts.processing : 0 },
+    { to: Routes.batches.review(batchId), label: t("batch.steps.review"), badge: counts?.needs_review ?? 0 },
+    { to: Routes.batches.export(batchId), label: t("batch.steps.export") },
   ];
 
   return (
@@ -76,7 +79,7 @@ const BatchLayout: FC = () => {
       <div className="flex flex-col gap-4">
         <Link to={Routes.batches.root} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-ink">
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Batches
+          {t("batch.back")}
         </Link>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
@@ -84,7 +87,7 @@ const BatchLayout: FC = () => {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               {data ? (
                 <span>
-                  {data.template_name} · {data.columns.length} columns
+                  {data.template_name} · {t("batch.columnCount", { count: data.columns.length })}
                 </span>
               ) : (
                 <Skeleton className="h-4 w-40" />
@@ -94,23 +97,23 @@ const BatchLayout: FC = () => {
           </div>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="shrink-0" aria-label="Batch actions" disabled={!data}>
+              <Button variant="outline" size="icon" className="shrink-0" aria-label={t("batch.actions")} disabled={!data}>
                 <MoreVertical aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
                 <Pencil aria-hidden="true" />
-                Rename
+                {t("batch.rename")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setTemplateOpen(true)}>
                 <Columns3 aria-hidden="true" />
-                Use another template
+                {t("batch.changeTemplate")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteOpen(true)}>
                 <Trash2 aria-hidden="true" />
-                Delete batch
+                {t("batch.delete")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -119,14 +122,14 @@ const BatchLayout: FC = () => {
           <div className="space-y-1.5">
             <BatchProgressBar counts={counts} />
             <p className="text-xs text-muted-foreground tabular-nums">
-              {counts.processed} of {counts.total} processed · {counts.approved} approved
-              {counts.failed > 0 && ` · ${counts.failed} failed`}
+              {t("batch.progress", { processed: counts.processed, total: counts.total, approved: counts.approved })}
+              {counts.failed > 0 && ` · ${t("batch.progressFailed", { count: counts.failed })}`}
             </p>
           </div>
         ) : (
           <Skeleton className="h-2 w-full rounded-full" />
         )}
-        <nav aria-label="Batch steps" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <nav aria-label={t("batch.stepsAria")} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <ol className="flex min-w-max gap-1 border-b">
             {steps.map((step, index) => (
               <li key={step.to}>
@@ -173,9 +176,9 @@ const BatchLayout: FC = () => {
             onSettled: () => setDeleteOpen(false),
           })
         }
-        title="Delete this batch?"
-        description={`"${data?.name ?? ""}" and all its extracted data and exports will be deleted. This cannot be undone.`}
-        confirmText="Delete batch"
+        title={t("batch.deleteTitle")}
+        description={t("batch.deleteDescription", { name: data?.name ?? "" })}
+        confirmText={t("batch.delete")}
         variant="destructive"
         isLoading={deleteBatch.isPending}
       />

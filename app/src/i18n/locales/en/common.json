@@ -1,0 +1,17 @@
+{
+  "language": {
+    "label": "Language"
+  },
+  "errors": {
+    "network": "Can't reach the server. Check your connection and try again.",
+    "tooManyRequests": "Too many attempts. Please wait a minute and try again."
+  },
+  "ui": {
+    "toggleSidebar": "Toggle sidebar",
+    "close": "Close",
+    "somethingWrong": "Something went wrong",
+    "tryAgain": "Try again",
+    "unexpectedError": "An unexpected error occurred. Please try refreshing the page or contact support if the problem persists.",
+    "errorDetails": "Error details"
+  }
+}

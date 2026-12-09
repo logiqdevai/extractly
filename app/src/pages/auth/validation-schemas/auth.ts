@@ -1,14 +1,15 @@
 import { z } from "zod";
+import { t } from "@/i18n";
 
-const email = z.string().trim().min(1, { message: "Enter your email" }).email({ message: "Enter a valid email address" });
+const email = z.string().trim().min(1, { error: () => t("auth:validation.emailRequired") }).email({ error: () => t("auth:validation.emailInvalid") });
 const newPassword = z
   .string()
-  .min(8, { message: "Use at least 8 characters" })
-  .max(128, { message: "Use at most 128 characters" });
+  .min(8, { error: () => t("auth:validation.passwordMin") })
+  .max(128, { error: () => t("auth:validation.passwordMax") });
 
 export const SignInSchema = z.object({
   email,
-  password: z.string().min(1, { message: "Enter your password" }),
+  password: z.string().min(1, { error: () => t("auth:validation.passwordRequired") }),
 });
 
 export const SignUpSchema = z
@@ -18,7 +19,7 @@ export const SignUpSchema = z
     confirm_password: z.string(),
   })
   .refine((data) => data.password === data.confirm_password, {
-    message: "The passwords don't match",
+    error: () => t("auth:validation.passwordMismatch"),
     path: ["confirm_password"],
   });
 
@@ -30,7 +31,7 @@ export const ResetPasswordSchema = z
     confirm_password: z.string(),
   })
   .refine((data) => data.password === data.confirm_password, {
-    message: "The passwords don't match",
+    error: () => t("auth:validation.passwordMismatch"),
     path: ["confirm_password"],
   });
 

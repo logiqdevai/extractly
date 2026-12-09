@@ -13,13 +13,14 @@ import type {
   UploadLimits,
   UploadResult,
 } from "../interfaces/documents.interfaces";
+import { t } from "@/i18n";
 
 export const getUploadLimits = async (): Promise<UploadLimits> => {
   try {
     const response = await axiosInstance.get<UploadLimits>(ApiRoutes.documents.upload_limits);
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not load upload limits.");
+    throw new ServiceError(error, t("batches:services.couldNotLoadUploadLimits"));
   }
 };
 
@@ -34,7 +35,7 @@ export const uploadDocuments = async (batchId: string, files: File[], onProgress
     });
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "The upload failed. Please try again.");
+    throw new ServiceError(error, t("batches:services.theUploadFailedPleaseTryAgain"));
   }
 };
 
@@ -43,7 +44,7 @@ export const getDocuments = async (batchId: string, query: DocumentsQuery): Prom
     const response = await axiosInstance.get<Paginated<DocumentRow>>(ApiRoutes.batches.documents(batchId), { params: query });
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not load documents.");
+    throw new ServiceError(error, t("batches:services.couldNotLoadDocuments"));
   }
 };
 
@@ -52,7 +53,7 @@ export const getDocument = async (id: string): Promise<DocumentDetail> => {
     const response = await axiosInstance.get<DocumentDetail>(ApiRoutes.documents.detail(id));
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not load the document.");
+    throw new ServiceError(error, t("batches:services.couldNotLoadTheDocument"));
   }
 };
 
@@ -61,7 +62,7 @@ export const getDocumentHistory = async (id: string): Promise<Paginated<FieldCha
     const response = await axiosInstance.get<Paginated<FieldChange>>(ApiRoutes.documents.history(id), { params: { limit: 100 } });
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not load the change history.");
+    throw new ServiceError(error, t("batches:services.couldNotLoadTheChangeHistory"));
   }
 };
 
@@ -70,7 +71,7 @@ export const getDocumentRecords = async (id: string, query: RecordsQuery): Promi
     const response = await axiosInstance.get<Paginated<DocumentRecord>>(ApiRoutes.documents.records(id), { params: query });
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not load the rows of this document.");
+    throw new ServiceError(error, t("batches:services.couldNotLoadTheRowsOfThisDocument"));
   }
 };
 
@@ -79,7 +80,7 @@ export const updateField = async (id: string, recordId: string, columnKey: strin
     const response = await axiosInstance.patch<DocumentRecord>(ApiRoutes.documents.field(id, recordId, columnKey), { value });
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not save the value.");
+    throw new ServiceError(error, t("batches:services.couldNotSaveTheValue"));
   }
 };
 
@@ -87,7 +88,7 @@ export const deleteRecord = async (id: string, recordId: string): Promise<void> 
   try {
     await axiosInstance.delete(ApiRoutes.documents.record(id, recordId));
   } catch (error) {
-    throw new ServiceError(error, "Could not remove the row.");
+    throw new ServiceError(error, t("batches:services.couldNotRemoveTheRow"));
   }
 };
 
@@ -96,7 +97,7 @@ export const approveDocument = async (id: string): Promise<DocumentDetail> => {
     const response = await axiosInstance.post<DocumentDetail>(ApiRoutes.documents.approve(id));
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not approve the document.");
+    throw new ServiceError(error, t("batches:services.couldNotApproveTheDocument"));
   }
 };
 
@@ -105,7 +106,7 @@ export const unapproveDocument = async (id: string): Promise<DocumentDetail> => 
     const response = await axiosInstance.post<DocumentDetail>(ApiRoutes.documents.unapprove(id));
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not undo the approval.");
+    throw new ServiceError(error, t("batches:services.couldNotUndoTheApproval"));
   }
 };
 
@@ -114,7 +115,7 @@ export const approveDocuments = async (batchId: string, data: ApproveDocumentsDt
     const response = await axiosInstance.post<{ approved: number }>(ApiRoutes.batches.approve(batchId), data);
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not approve the documents.");
+    throw new ServiceError(error, t("batches:services.couldNotApproveTheDocuments"));
   }
 };
 
@@ -123,7 +124,7 @@ export const retryDocument = async (id: string): Promise<DocumentDetail> => {
     const response = await axiosInstance.post<DocumentDetail>(ApiRoutes.documents.retry(id));
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not retry the document.");
+    throw new ServiceError(error, t("batches:services.couldNotRetryTheDocument"));
   }
 };
 
@@ -132,7 +133,7 @@ export const reextractDocument = async (id: string): Promise<DocumentDetail> => 
     const response = await axiosInstance.post<DocumentDetail>(ApiRoutes.documents.reextract(id));
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not run the extraction again.");
+    throw new ServiceError(error, t("batches:services.couldNotRunTheExtractionAgain"));
   }
 };
 
@@ -146,7 +147,7 @@ export const reuploadDocument = async (id: string, file: File): Promise<Document
     });
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not upload the file.");
+    throw new ServiceError(error, t("batches:services.couldNotUploadTheFile"));
   }
 };
 
@@ -154,6 +155,6 @@ export const deleteDocument = async (id: string): Promise<void> => {
   try {
     await axiosInstance.delete(ApiRoutes.documents.detail(id));
   } catch (error) {
-    throw new ServiceError(error, "Could not remove the document.");
+    throw new ServiceError(error, t("batches:services.couldNotRemoveTheDocument"));
   }
 };

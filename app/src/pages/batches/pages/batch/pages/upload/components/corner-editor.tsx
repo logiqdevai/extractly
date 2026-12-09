@@ -1,7 +1,8 @@
+import { useTranslation } from "react-i18next";
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { clampPoint, isConvexQuad, type Point, type Quad } from "@/features/documents/utils/scanner/geometry";
 
-const CORNER_NAMES = ["Top-left", "Top-right", "Bottom-right", "Bottom-left"];
+const CORNER_KEYS = ["topLeft", "topRight", "bottomRight", "bottomLeft"] as const;
 
 interface CornerEditorProps {
   imageUrl: string;
@@ -13,6 +14,7 @@ interface CornerEditorProps {
 
 /** Shows a photo with the detected page outline; the four corners can be dragged or moved with arrow keys. */
 export function CornerEditor({ imageUrl, width, height, quad, onChange }: CornerEditorProps) {
+  const { t } = useTranslation("batches");
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragging, setDragging] = useState<number | null>(null);
   const radius = Math.max(width, height) * 0.018;
@@ -43,7 +45,7 @@ export function CornerEditor({ imageUrl, width, height, quad, onChange }: Corner
 
   return (
     <div className="relative mx-auto w-fit max-w-full touch-none select-none">
-      <img src={imageUrl} alt="Photo of the page" className="block max-h-[60dvh] max-w-full object-contain" draggable={false} />
+      <img src={imageUrl} alt={t("scanner.photoOfPage")} className="block max-h-[60dvh] max-w-full object-contain" draggable={false} />
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
@@ -56,7 +58,7 @@ export function CornerEditor({ imageUrl, width, height, quad, onChange }: Corner
         <path d={`M0,0 H${width} V${height} H0 Z M${outline.replaceAll(" ", " L")} Z`} fill="rgb(20 20 19 / 0.45)" fillRule="evenodd" />
         <polygon points={outline} fill="none" stroke="#1e3a8a" strokeWidth={radius * 0.35} strokeLinejoin="round" />
         {quad.map((point, index) => (
-          <g key={CORNER_NAMES[index]}>
+          <g key={CORNER_KEYS[index]}>
             <circle
               cx={point.x}
               cy={point.y}
@@ -65,8 +67,8 @@ export function CornerEditor({ imageUrl, width, height, quad, onChange }: Corner
               className="cursor-grab outline-none focus-visible:fill-[#1e3a8a]/30"
               tabIndex={0}
               role="slider"
-              aria-label={`${CORNER_NAMES[index]} corner`}
-              aria-valuetext={`${Math.round((point.x / width) * 100)}% across, ${Math.round((point.y / height) * 100)}% down`}
+              aria-label={t("scanner.corner", { name: t(`scanner.corners.${CORNER_KEYS[index]}`) })}
+              aria-valuetext={t("scanner.cornerPosition", { x: Math.round((point.x / width) * 100), y: Math.round((point.y / height) * 100) })}
               aria-valuenow={Math.round((point.x / width) * 100)}
               onKeyDown={onKeyDown(index)}
               onPointerDown={(event) => {

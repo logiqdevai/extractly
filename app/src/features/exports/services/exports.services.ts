@@ -1,6 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import { ServiceError } from "@/lib/api-error";
+import { t } from "@/i18n";
 import type { PageQuery, Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { ExportRecord } from "../interfaces/exports.interfaces";
 
@@ -9,7 +10,7 @@ export const createExport = async (batchId: string): Promise<ExportRecord> => {
     const response = await axiosInstance.post<ExportRecord>(ApiRoutes.batches.exports(batchId));
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not create the Excel file.");
+    throw new ServiceError(error, t("exports:errors.create"));
   }
 };
 
@@ -18,7 +19,7 @@ export const getBatchExports = async (batchId: string, query: PageQuery = {}): P
     const response = await axiosInstance.get<Paginated<ExportRecord>>(ApiRoutes.batches.exports(batchId), { params: query });
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not load the export history.");
+    throw new ServiceError(error, t("exports:errors.loadHistory"));
   }
 };
 
@@ -27,7 +28,7 @@ export const getExports = async (query: PageQuery = {}): Promise<Paginated<Expor
     const response = await axiosInstance.get<Paginated<ExportRecord>>(ApiRoutes.exports.root, { params: query });
     return response.data;
   } catch (error) {
-    throw new ServiceError(error, "Could not load exports.");
+    throw new ServiceError(error, t("exports:errors.load"));
   }
 };
 
@@ -44,6 +45,6 @@ export const downloadExport = async (exportRecord: ExportRecord): Promise<void> 
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   } catch (error) {
-    throw new ServiceError(error, "Could not download the Excel file.");
+    throw new ServiceError(error, t("exports:errors.download"));
   }
 };

@@ -1,4 +1,5 @@
 import { defaultQuad, detectDocumentQuad, enhance, outputSize, scaleQuad, toGray, warpPerspective, type Quad } from "./geometry";
+import { t } from "@/i18n";
 
 /** Longest side used for page detection; small is fast and good enough to find edges. */
 const DETECT_SIDE = 360;
@@ -12,7 +13,7 @@ export function createCanvas(width: number, height: number) {
 
 function context2d(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("This browser cannot process images.");
+  if (!context) throw new Error(t("batches:scanner.errors.noCanvas"));
   return context;
 }
 
@@ -62,7 +63,7 @@ export function rotate(canvas: HTMLCanvasElement, turns: number): HTMLCanvasElem
 }
 
 export function toBlob(canvas: HTMLCanvasElement, type = "image/jpeg", quality = 0.85): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not save the page."))), type, quality));
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(t("batches:scanner.errors.saveFailed")))), type, quality));
 }
 
 /** Loads a picked photo (from the file input fallback) into a canvas. */

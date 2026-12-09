@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
@@ -12,7 +13,7 @@ import { ColumnTypeDescriptionOptions, ColumnTypeFormOptions } from "@/config/co
 import { ColumnSemanticFormOptions } from "@/config/constants/dropdowns/templates/column-semantic-form.options";
 import { DateFormatFormOptions } from "@/config/constants/dropdowns/templates/date-format-form.options";
 import { getColumnSuggestion } from "@/features/templates/services/templates.services";
-import { templateSchema, type TemplateFormValues } from "@/features/templates/validation-schemas/template.schema";
+import { createTemplateSchema, type TemplateFormValues } from "@/features/templates/validation-schemas/template.schema";
 import { ColumnSemantics, ColumnTypes, type ColumnType } from "@/features/templates/interfaces/templates.interfaces";
 import { EMPTY_COLUMN } from "@/features/templates/utils/template-columns";
 
@@ -29,7 +30,10 @@ interface TemplateFormProps {
 
 export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, submitLabel, onDirtyChange }: TemplateFormProps) {
 
-  const form = useForm<TemplateFormValues>({ resolver: zodResolver(templateSchema), defaultValues, mode: "onTouched" });
+  const { t, i18n } = useTranslation("templates");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const schema = useMemo(() => createTemplateSchema(), [i18n.language]);
+  const form = useForm<TemplateFormValues>({ resolver: zodResolver(schema), defaultValues, mode: "onTouched" });
   const columns = useFieldArray({ control: form.control, name: "columns", keyName: "fieldKey" });
   const { isDirty } = form.formState;
 
@@ -61,9 +65,9 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Template name</FormLabel>
+                <FormLabel>{t("form.name")}</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g. Purchase invoices" className="h-10" {...field} />
+                  <Input placeholder={t("form.namePlaceholder")} className="h-10" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -74,10 +78,10 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
             name="date_format"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Dates in your documents</FormLabel>
+                <FormLabel>{t("form.dateFormat")}</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className="h-10" aria-label="Date format">
+                    <SelectTrigger className="h-10" aria-label={t("form.dateFormatAria")}>
                       <SelectValue />
                     </SelectTrigger>
                   </FormControl>
@@ -89,7 +93,7 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
                     ))}
                   </SelectContent>
                 </Select>
-                <FormDescription>Used when a date like 03/04/2026 could be read two ways.</FormDescription>
+                <FormDescription>{t("form.dateFormatHint")}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -99,9 +103,9 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
             name="description"
             render={({ field }) => (
               <FormItem className="md:col-span-2">
-                <FormLabel>Notes (optional)</FormLabel>
+                <FormLabel>{t("form.notes")}</FormLabel>
                 <FormControl>
-                  <Textarea rows={2} placeholder="What this template is for" {...field} />
+                  <Textarea rows={2} placeholder={t("form.notesPlaceholder")} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -113,9 +117,9 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 id="columns-heading" className="text-2xl text-ink">
-                Columns
+                {t("form.columns")}
               </h2>
-              <p className="text-sm text-muted-foreground">In the order they appear in Excel. The meaning lets us check totals, VAT numbers and duplicates.</p>
+              <p className="text-sm text-muted-foreground">{t("form.columnsHint")}</p>
             </div>
             <span className="text-sm text-muted-foreground tabular-nums">{columns.fields.length} / 80</span>
           </div>
@@ -132,15 +136,15 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
               return (
                 <li key={column.fieldKey} className="rounded-xl border bg-card p-4" data-testid="template-column">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Column {index + 1}</span>
+                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("form.column", { number: index + 1 })}</span>
                     <div className="flex items-center gap-1">
-                      <Button type="button" variant="ghost" size="icon" className="size-8" disabled={index === 0} onClick={() => columns.move(index, index - 1)} aria-label={`Move column ${index + 1} up`}>
+                      <Button type="button" variant="ghost" size="icon" className="size-8" disabled={index === 0} onClick={() => columns.move(index, index - 1)} aria-label={t("form.moveUp", { number: index + 1 })}>
                         <ArrowUp aria-hidden="true" />
                       </Button>
-                      <Button type="button" variant="ghost" size="icon" className="size-8" disabled={index === columns.fields.length - 1} onClick={() => columns.move(index, index + 1)} aria-label={`Move column ${index + 1} down`}>
+                      <Button type="button" variant="ghost" size="icon" className="size-8" disabled={index === columns.fields.length - 1} onClick={() => columns.move(index, index + 1)} aria-label={t("form.moveDown", { number: index + 1 })}>
                         <ArrowDown aria-hidden="true" />
                       </Button>
-                      <Button type="button" variant="ghost" size="icon" className="size-8 text-destructive hover:text-destructive" disabled={columns.fields.length === 1} onClick={() => columns.remove(index)} aria-label={`Remove column ${index + 1}`}>
+                      <Button type="button" variant="ghost" size="icon" className="size-8 text-destructive hover:text-destructive" disabled={columns.fields.length === 1} onClick={() => columns.remove(index)} aria-label={t("form.remove", { number: index + 1 })}>
                         <Trash2 aria-hidden="true" />
                       </Button>
                     </div>
@@ -151,10 +155,10 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
                       name={`columns.${index}.name`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Header</FormLabel>
+                          <FormLabel>{t("form.header")}</FormLabel>
                           <FormControl>
                             <Input
-                              placeholder="e.g. Invoice number"
+                              placeholder={t("form.headerPlaceholder")}
                               className="h-10"
                               {...field}
                               onBlur={() => {
@@ -172,10 +176,10 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
                       name={`columns.${index}.type`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Type</FormLabel>
+                          <FormLabel>{t("form.type")}</FormLabel>
                           <Select value={field.value} onValueChange={field.onChange}>
                             <FormControl>
-                              <SelectTrigger className="h-10" aria-label={`Type of column ${index + 1}`}>
+                              <SelectTrigger className="h-10" aria-label={t("form.typeAria", { number: index + 1 })}>
                                 <SelectValue />
                               </SelectTrigger>
                             </FormControl>
@@ -196,10 +200,10 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
                       name={`columns.${index}.semantic`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Meaning</FormLabel>
+                          <FormLabel>{t("form.meaning")}</FormLabel>
                           <Select value={field.value} onValueChange={field.onChange}>
                             <FormControl>
-                              <SelectTrigger className="h-10" aria-label={`Meaning of column ${index + 1}`}>
+                              <SelectTrigger className="h-10" aria-label={t("form.meaningAria", { number: index + 1 })}>
                                 <SelectValue />
                               </SelectTrigger>
                             </FormControl>
@@ -219,9 +223,9 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
                       name={`columns.${index}.required`}
                       render={({ field }) => (
                         <FormItem className="flex flex-row items-center gap-2 space-y-0 sm:col-span-2 lg:col-span-1 lg:flex-col lg:items-start lg:gap-3">
-                          <FormLabel className="lg:mt-0.5">Required</FormLabel>
+                          <FormLabel className="lg:mt-0.5">{t("form.required")}</FormLabel>
                           <FormControl>
-                            <Switch checked={field.value} onCheckedChange={field.onChange} aria-label={`Column ${index + 1} is required`} />
+                            <Switch checked={field.value} onCheckedChange={field.onChange} aria-label={t("form.requiredAria", { number: index + 1 })} />
                           </FormControl>
                         </FormItem>
                       )}
@@ -231,9 +235,9 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
                       name={`columns.${index}.description`}
                       render={({ field }) => (
                         <FormItem className="sm:col-span-2 lg:col-span-4">
-                          <FormLabel>Instruction for the AI (optional)</FormLabel>
+                          <FormLabel>{t("form.instruction")}</FormLabel>
                           <FormControl>
-                            <Input placeholder="e.g. Use the supplier's tax ID, not ours" className="h-10" {...field} />
+                            <Input placeholder={t("form.instructionPlaceholder")} className="h-10" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -247,13 +251,13 @@ export function TemplateForm({ defaultValues, onSubmit, onCancel, isSaving, subm
 
           <Button type="button" variant="outline" className="h-10 self-start" disabled={columns.fields.length >= 80} onClick={() => columns.append({ ...EMPTY_COLUMN }, { shouldFocus: true })}>
             <Plus aria-hidden="true" />
-            Add column
+            {t("form.addColumn")}
           </Button>
         </section>
 
         <div className="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:flex-row sm:justify-end sm:rounded-xl sm:border sm:px-4">
           <Button type="button" variant="outline" className="h-10" onClick={onCancel} disabled={isSaving}>
-            Cancel
+            {t("form.cancel")}
           </Button>
           <Button type="submit" className="h-10" loading={isSaving}>
             {submitLabel}

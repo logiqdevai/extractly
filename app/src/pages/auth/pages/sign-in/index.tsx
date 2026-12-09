@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
@@ -11,6 +12,7 @@ import { SignInSchema, type SignInFormValues } from "../../validation-schemas/au
 import { AuthCard } from "../../components/auth-card";
 
 export default function SignInPage() {
+  const { t } = useTranslation("auth");
   const signIn = useSignin();
   const form = useForm<SignInFormValues>({
     resolver: zodResolver(SignInSchema),
@@ -19,13 +21,13 @@ export default function SignInPage() {
 
   return (
     <AuthCard
-      title="Welcome back"
-      description="Sign in to turn your documents into Excel."
+      title={t("signIn.title")}
+      description={t("signIn.description")}
       footer={
         <>
-          New to Extractly?{" "}
+          {t("signIn.newHere")}{" "}
           <Link to={Routes.auth.sign_up} className="font-medium text-primary hover:underline">
-            Create an account
+            {t("signIn.createAccount")}
           </Link>
         </>
       }
@@ -37,9 +39,9 @@ export default function SignInPage() {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>{t("fields.email")}</FormLabel>
                 <FormControl>
-                  <Input type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" className="h-10" {...field} />
+                  <Input type="email" autoComplete="email" inputMode="email" placeholder={t("fields.emailPlaceholder")} className="h-10" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -51,9 +53,9 @@ export default function SignInPage() {
             render={({ field }) => (
               <FormItem>
                 <div className="flex items-center justify-between">
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>{t("fields.password")}</FormLabel>
                   <Link to={Routes.auth.forgot_password} className="text-sm text-primary hover:underline">
-                    Forgot password?
+                    {t("signIn.forgot")}
                   </Link>
                 </div>
                 <FormControl>
@@ -64,7 +66,7 @@ export default function SignInPage() {
             )}
           />
           <Button type="submit" className="mt-2 h-10" loading={signIn.isPending}>
-            Sign in
+            {t("signIn.submit")}
           </Button>
         </form>
       </Form>

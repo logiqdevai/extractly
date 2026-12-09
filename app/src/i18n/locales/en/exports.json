@@ -1,0 +1,29 @@
+{
+  "metaTitle": "Exports · Extractly",
+  "title": "Exports",
+  "description": "Every Excel file you have made. Downloads are rebuilt from the saved snapshot, so they never change.",
+  "empty": {
+    "title": "No exports yet",
+    "description": "Approve documents in a batch and export them to Excel."
+  },
+  "list": {
+    "records_one": "{{count}} record",
+    "records_other": "{{count}} records",
+    "download": "Download",
+    "downloadFile": "Download {{fileName}}"
+  },
+  "toasts": {
+    "downloadStarted": "Download started",
+    "downloadFailed": "Could not download",
+    "ready": "Excel file ready",
+    "readyDescription_one": "{{count}} record in {{fileName}}",
+    "readyDescription_other": "{{count}} records in {{fileName}}",
+    "exportFailed": "Could not export"
+  },
+  "errors": {
+    "create": "Could not create the Excel file.",
+    "loadHistory": "Could not load the export history.",
+    "load": "Could not load exports.",
+    "download": "Could not download the Excel file."
+  }
+}

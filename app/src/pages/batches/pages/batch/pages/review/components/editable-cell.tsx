@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useUpdateField } from "@/features/documents/hooks/use-documents";
@@ -21,6 +22,7 @@ interface EditableCellProps {
 
 /** A spreadsheet-like cell: click or press Enter to edit, Enter or leaving the cell saves, Escape cancels. */
 export function EditableCell({ documentId, recordId, column, field, issues, dateFormat, readOnly, readOnlyReason }: EditableCellProps) {
+  const { t } = useTranslation("batches");
   const update = useUpdateField(documentId, recordId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -67,7 +69,7 @@ export function EditableCell({ documentId, recordId, column, field, issues, date
         onKeyDown={onKeyDown}
         inputMode={inputModeFor(column.type)}
         placeholder={placeholderFor(column.type, dateFormat)}
-        aria-label={`${column.name}, edit value`}
+        aria-label={t("cell.editAria", { name: column.name })}
         className="h-9 w-full min-w-0 rounded-md border border-primary bg-background px-2 text-sm text-ink outline-none ring-2 ring-primary/20"
       />
     );
@@ -84,7 +86,7 @@ export function EditableCell({ documentId, recordId, column, field, issues, date
       onKeyDown={(event) => {
         if (event.key === "F2") start();
       }}
-      aria-label={`${column.name}: ${display || "empty"}${title ? `. ${title}` : ""}${readOnly ? "" : ". Press Enter to edit"}`}
+      aria-label={`${t("cell.valueAria", { name: column.name, value: display || t("cell.empty") })}${title ? `. ${title}` : ""}${readOnly ? "" : `. ${t("cell.pressEnter")}`}`}
       aria-disabled={readOnly}
       className={cn(
         "flex h-9 w-full min-w-0 items-center rounded-md border border-transparent px-2 text-left text-sm tabular-nums transition-colors",
@@ -96,7 +98,7 @@ export function EditableCell({ documentId, recordId, column, field, issues, date
       )}
     >
       <span className={cn("truncate", !display && "text-muted-foreground", lowConfidence && "underline decoration-warning decoration-dotted underline-offset-4", field?.is_edited && "text-primary-active")}>
-        {display || (column.required ? "Missing" : "—")}
+        {display || (column.required ? t("cell.missing") : "—")}
       </span>
     </button>
   );

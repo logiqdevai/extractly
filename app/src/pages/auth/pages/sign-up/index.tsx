@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
@@ -11,6 +12,7 @@ import { SignUpSchema, type SignUpFormValues } from "../../validation-schemas/au
 import { AuthCard } from "../../components/auth-card";
 
 export default function SignUpPage() {
+  const { t } = useTranslation("auth");
   const signUp = useSignup();
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(SignUpSchema),
@@ -19,13 +21,13 @@ export default function SignUpPage() {
 
   return (
     <AuthCard
-      title="Create your account"
-      description="Invoices and receipts in, a clean Excel file out."
+      title={t("signUp.title")}
+      description={t("signUp.description")}
       footer={
         <>
-          Already have an account?{" "}
+          {t("signUp.haveAccount")}{" "}
           <Link to={Routes.auth.sign_in} className="font-medium text-primary hover:underline">
-            Sign in
+            {t("signUp.signIn")}
           </Link>
         </>
       }
@@ -37,9 +39,9 @@ export default function SignUpPage() {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>{t("fields.email")}</FormLabel>
                 <FormControl>
-                  <Input type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" className="h-10" {...field} />
+                  <Input type="email" autoComplete="email" inputMode="email" placeholder={t("fields.emailPlaceholder")} className="h-10" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -50,11 +52,11 @@ export default function SignUpPage() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Password</FormLabel>
+                <FormLabel>{t("fields.password")}</FormLabel>
                 <FormControl>
                   <PasswordInput autoComplete="new-password" className="[&_input]:h-10" {...field} />
                 </FormControl>
-                <FormDescription>At least 8 characters.</FormDescription>
+                <FormDescription>{t("signUp.passwordHint")}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -64,7 +66,7 @@ export default function SignUpPage() {
             name="confirm_password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Repeat password</FormLabel>
+                <FormLabel>{t("fields.repeatPassword")}</FormLabel>
                 <FormControl>
                   <PasswordInput autoComplete="new-password" className="[&_input]:h-10" {...field} />
                 </FormControl>
@@ -73,7 +75,7 @@ export default function SignUpPage() {
             )}
           />
           <Button type="submit" className="mt-2 h-10" loading={signUp.isPending}>
-            Create account
+            {t("signUp.submit")}
           </Button>
         </form>
       </Form>

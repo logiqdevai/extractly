@@ -1,5 +1,6 @@
 import { useState, type FC } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FileUp, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -22,6 +23,8 @@ const PROCESSING_FILTERS: DocumentFilter[] = [DocumentFilters.ALL, DocumentFilte
 
 /** Live list of every document and where it is in the pipeline. Updates arrive over SSE. */
 const ProcessingPage: FC = () => {
+  const { t } = useTranslation("batches");
+  const { t: tShared } = useTranslation("shared");
   const { batch } = useBatchContext();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<DocumentFilter>(DocumentFilters.ALL);
@@ -34,23 +37,23 @@ const ProcessingPage: FC = () => {
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="In progress" value={active} hint={counts.uploaded ? `${counts.uploaded} waiting` : undefined} />
-        <StatCard label="Ready" value={counts.completed} tone="success" />
-        <StatCard label="Needs review" value={counts.needs_review} tone={counts.needs_review ? "warning" : "default"} />
-        <StatCard label="Failed" value={counts.failed} tone={counts.failed ? "error" : "default"} />
+        <StatCard label={t("processing.stats.inProgress")} value={active} hint={counts.uploaded ? t("processing.stats.waiting", { count: counts.uploaded }) : undefined} />
+        <StatCard label={t("processing.stats.ready")} value={counts.completed} tone="success" />
+        <StatCard label={t("processing.stats.needsReview")} value={counts.needs_review} tone={counts.needs_review ? "warning" : "default"} />
+        <StatCard label={t("processing.stats.failed")} value={counts.failed} tone={counts.failed ? "error" : "default"} />
       </div>
 
       {counts.total > 0 && active === 0 && (
         <div className="flex flex-col gap-3 rounded-xl bg-surface-card p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-ink">All documents have been read.{counts.failed ? ` ${counts.failed} could not be read; you can try them again below.` : ""}</p>
+          <p className="text-sm text-ink">{t("processing.allRead")}{counts.failed ? ` ${t("processing.someFailed", { count: counts.failed })}` : ""}</p>
           <Button className="h-10" asChild>
-            <Link to={Routes.batches.review(batch.id)}>Review the data</Link>
+            <Link to={Routes.batches.review(batch.id)}>{t("processing.reviewData")}</Link>
           </Button>
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-2xl text-ink">Documents</h2>
+        <h2 className="text-2xl text-ink">{t("processing.documentsTitle")}</h2>
         <Select
           value={filter}
           onValueChange={(value) => {
@@ -58,13 +61,13 @@ const ProcessingPage: FC = () => {
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-10 w-full sm:w-56" aria-label="Show documents">
+          <SelectTrigger className="h-10 w-full sm:w-56" aria-label={t("processing.filterAria")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {DocumentFilterOptions.filter((option) => PROCESSING_FILTERS.includes(option.id)).map((option) => (
               <SelectItem key={option.id} value={option.id}>
-                {option.label}
+                {tShared(option.labelKey)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -79,16 +82,16 @@ const ProcessingPage: FC = () => {
         counts.total === 0 ? (
           <EmptyState
             icon={<FileUp />}
-            title="No documents yet"
-            description="Upload or scan documents to start."
+            title={t("processing.emptyTitle")}
+            description={t("processing.emptyDescription")}
             action={
               <Button asChild>
-                <Link to={Routes.batches.upload(batch.id)}>Add documents</Link>
+                <Link to={Routes.batches.upload(batch.id)}>{t("processing.addDocuments")}</Link>
               </Button>
             }
           />
         ) : (
-          <EmptyState title="Nothing here" description="No documents match this filter." />
+          <EmptyState title={t("processing.noMatchTitle")} description={t("processing.noMatchDescription")} />
         )
       ) : (
         <>
@@ -99,20 +102,20 @@ const ProcessingPage: FC = () => {
                   <p className="truncate text-sm font-medium text-ink">{document.file_name}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {formatBytes(document.size_bytes)}
-                    {document.page_count ? ` · ${document.page_count} ${document.page_count === 1 ? "page" : "pages"}` : ""}
-                    {document.record_count > 0 ? ` · ${document.record_count.toLocaleString()} ${document.record_count === 1 ? "row" : "rows"}` : ""}
-                    {document.attempts > 1 ? ` · attempt ${document.attempts}` : ""}
+                    {document.page_count ? ` · ${t("counts.pages", { count: document.page_count })}` : ""}
+                    {document.record_count > 0 ? ` · ${t("counts.rows", { count: document.record_count, formatted: document.record_count.toLocaleString() })}` : ""}
+                    {document.attempts > 1 ? ` · ${t("processing.attempt", { count: document.attempts })}` : ""}
                   </p>
                   {document.status === DocumentStatuses.FAILED && document.last_error && <p className="mt-1 text-xs text-destructive">{document.last_error}</p>}
-                  {document.needs_file && <p className="mt-1 text-xs text-warning">The file is needed again to continue. Upload it once more; it will be matched automatically.</p>}
-                  {isUnreadable(document) && <p className="mt-1 text-xs text-muted-foreground">Trying again will not help with this file. Remove it and upload a corrected one.</p>}
+                  {document.needs_file && <p className="mt-1 text-xs text-warning">{t("processing.needsFile")}</p>}
+                  {isUnreadable(document) && <p className="mt-1 text-xs text-muted-foreground">{t("processing.unreadable")}</p>}
                 </div>
                 <div className="flex items-center justify-between gap-2 sm:justify-end">
                   <DocumentStatusBadge status={document.status} approved={!!document.approved_at} />
                   {document.status === DocumentStatuses.FAILED && !document.needs_file && !isUnreadable(document) && (
                     <Button variant="outline" size="sm" className="h-9" onClick={() => retry.mutate(document.id)} disabled={retry.isPending && retry.variables === document.id}>
                       <RotateCw aria-hidden="true" />
-                      Try again
+                      {t("processing.retry")}
                     </Button>
                   )}
                 </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
@@ -11,6 +12,7 @@ import { ForgotPasswordSchema, type ForgotPasswordFormValues } from "../../valid
 import { AuthCard } from "../../components/auth-card";
 
 export default function ForgotPasswordPage() {
+  const { t } = useTranslation("auth");
   const forgot = useForgotPassword();
   const form = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(ForgotPasswordSchema),
@@ -19,11 +21,11 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthCard
-      title="Reset your password"
-      description="We'll email you a link to choose a new one."
+      title={t("forgot.title")}
+      description={t("forgot.description")}
       footer={
         <Link to={Routes.auth.sign_in} className="font-medium text-primary hover:underline">
-          Back to sign in
+          {t("forgot.back")}
         </Link>
       }
     >
@@ -31,7 +33,7 @@ export default function ForgotPasswordPage() {
         <div className="flex flex-col items-center gap-3 py-4 text-center" role="status">
           <MailCheck className="size-8 text-success" aria-hidden="true" />
           <p className="text-sm text-body">{forgot.data.message}</p>
-          <p className="text-xs text-muted-foreground">The link works for one hour.</p>
+          <p className="text-xs text-muted-foreground">{t("forgot.linkValidity")}</p>
         </div>
       ) : (
         <Form {...form}>
@@ -41,16 +43,16 @@ export default function ForgotPasswordPage() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>{t("fields.email")}</FormLabel>
                   <FormControl>
-                    <Input type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" className="h-10" {...field} />
+                    <Input type="email" autoComplete="email" inputMode="email" placeholder={t("fields.emailPlaceholder")} className="h-10" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <Button type="submit" className="h-10" loading={forgot.isPending}>
-              Send reset link
+              {t("forgot.submit")}
             </Button>
           </form>
         </Form>

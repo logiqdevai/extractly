@@ -1,0 +1,51 @@
+{
+  "streamState": {
+    "connecting": "Connecting…",
+    "live": "Live",
+    "reconnecting": "Reconnecting…"
+  },
+  "documentFilter": {
+    "all": "All documents",
+    "needsReview": "Needs review",
+    "errors": "Validation errors",
+    "missing": "Missing fields",
+    "lowConfidence": "Low confidence",
+    "duplicates": "Possible duplicates",
+    "failed": "Failed",
+    "processing": "Still processing",
+    "ready": "Ready",
+    "notApproved": "Not approved",
+    "approved": "Approved"
+  },
+  "documentStatus": {
+    "uploaded": "Waiting",
+    "processing": "Reading",
+    "completed": "Ready",
+    "needsReview": "Needs review",
+    "failed": "Failed",
+    "approved": "Approved"
+  },
+  "fieldChangeSource": {
+    "aiExtraction": "Read by AI",
+    "aiReextraction": "Read again by AI",
+    "userEdit": "Changed by you"
+  },
+  "pageTextSource": {
+    "textLayer": "Text from the PDF",
+    "ocr": "Text read from the scan",
+    "spreadsheet": "Spreadsheet cells"
+  },
+  "issueCode": {
+    "requiredMissing": "Required value missing",
+    "invalidDate": "Invalid date",
+    "invalidNumber": "Invalid number",
+    "invalidAmount": "Unusual amount",
+    "invalidVatNumber": "VAT number format",
+    "totalMismatch": "Net + VAT ≠ Total",
+    "lowConfidence": "Low confidence",
+    "uncertainMapping": "Unsure which column",
+    "duplicateInvoiceNumber": "Duplicate invoice number",
+    "possibleDuplicate": "Possible duplicate",
+    "duplicateFile": "Same file twice"
+  }
+}

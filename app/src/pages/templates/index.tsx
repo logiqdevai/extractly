@@ -1,4 +1,5 @@
 import { useState, type FC } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { Columns3, Copy, FileUp, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,8 @@ import { formatDate } from "@/lib/date";
 const PAGE_SIZE = 12;
 
 const TemplatesPage: FC = () => {
-  usePageMetadata({ title: "Templates · Extractly" });
+  const { t } = useTranslation("templates");
+  usePageMetadata({ title: t("metaTitle.list") });
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -35,20 +37,20 @@ const TemplatesPage: FC = () => {
   return (
     <>
       <PageHeader
-        title="Templates"
-        description="The Excel columns you want filled in from your documents."
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <>
             <Button variant="outline" asChild>
               <Link to={Routes.templates.import}>
                 <FileUp aria-hidden="true" />
-                Import Excel
+                {t("list.importExcel")}
               </Link>
             </Button>
             <Button asChild>
               <Link to={Routes.templates.new}>
                 <Plus aria-hidden="true" />
-                New template
+                {t("list.newTemplate")}
               </Link>
             </Button>
           </>
@@ -62,8 +64,8 @@ const TemplatesPage: FC = () => {
           setSearch(event.target.value);
           setPage(1);
         }}
-        placeholder="Search templates"
-        aria-label="Search templates"
+        placeholder={t("list.search")}
+        aria-label={t("list.search")}
         className="h-10 sm:max-w-xs"
       />
 
@@ -73,19 +75,19 @@ const TemplatesPage: FC = () => {
         <CardGridSkeleton />
       ) : templates.length === 0 ? (
         debouncedSearch ? (
-          <EmptyState icon={<Columns3 />} title="No templates match" description={`Nothing found for "${debouncedSearch}".`} />
+          <EmptyState icon={<Columns3 />} title={t("list.noMatchTitle")} description={t("list.noMatchDescription", { search: debouncedSearch })} />
         ) : (
           <EmptyState
             icon={<Columns3 />}
-            title="No templates yet"
-            description="Build your columns here, or import an Excel file you already use and we'll read its headers."
+            title={t("list.emptyTitle")}
+            description={t("list.emptyDescription")}
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button asChild>
-                  <Link to={Routes.templates.new}>Create a template</Link>
+                  <Link to={Routes.templates.new}>{t("list.createTemplate")}</Link>
                 </Button>
                 <Button variant="outline" asChild>
-                  <Link to={Routes.templates.import}>Import from Excel</Link>
+                  <Link to={Routes.templates.import}>{t("list.importFromExcel")}</Link>
                 </Button>
               </div>
             }
@@ -99,27 +101,27 @@ const TemplatesPage: FC = () => {
                 <div className="flex items-start justify-between gap-2">
                   <Link to={Routes.templates.edit(template.id)} className="min-w-0 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ring">
                     <p className="truncate font-medium text-ink">{template.name}</p>
-                    <p className="text-xs text-muted-foreground">Updated {formatDate(template.updated_at)}</p>
+                    <p className="text-xs text-muted-foreground">{t("list.updated", { date: formatDate(template.updated_at) })}</p>
                   </Link>
                   <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="relative z-10 -mr-2 -mt-1 shrink-0" aria-label={`Actions for ${template.name}`}>
+                      <Button variant="ghost" size="icon" className="relative z-10 -mr-2 -mt-1 shrink-0" aria-label={t("list.actionsFor", { name: template.name })}>
                         <MoreVertical aria-hidden="true" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => navigate(Routes.templates.edit(template.id))}>
                         <Pencil aria-hidden="true" />
-                        Edit
+                        {t("list.edit")}
                       </DropdownMenuItem>
                       <DropdownMenuItem disabled={duplicateTemplate.isPending} onSelect={() => duplicateTemplate.mutate(template.id)}>
                         <Copy aria-hidden="true" />
-                        Duplicate
+                        {t("list.duplicate")}
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setToDelete(template)}>
                         <Trash2 aria-hidden="true" />
-                        Delete
+                        {t("list.delete")}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -131,10 +133,10 @@ const TemplatesPage: FC = () => {
                       {column.name}
                     </span>
                   ))}
-                  {template.columns.length > 5 && <span className="rounded-md px-1 py-0.5 text-xs text-muted-foreground">+{template.columns.length - 5} more</span>}
+                  {template.columns.length > 5 && <span className="rounded-md px-1 py-0.5 text-xs text-muted-foreground">{t("list.moreColumns", { count: template.columns.length - 5 })}</span>}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {template.columns.length} {template.columns.length === 1 ? "column" : "columns"} · used in {template.batch_count} {template.batch_count === 1 ? "batch" : "batches"}
+                  {t("list.columnsCount", { count: template.columns.length })} · {t("list.usedIn", { count: template.batch_count })}
                 </p>
               </li>
             ))}
@@ -150,9 +152,9 @@ const TemplatesPage: FC = () => {
           if (!toDelete) return;
           deleteTemplate.mutate(toDelete.id, { onSettled: () => setToDelete(null) });
         }}
-        title="Delete this template?"
-        description={toDelete ? `"${toDelete.name}" will be removed. Batches that used it keep their columns and data.` : ""}
-        confirmText="Delete"
+        title={t("list.deleteTitle")}
+        description={toDelete ? t("list.deleteDescription", { name: toDelete.name }) : ""}
+        confirmText={t("list.deleteConfirm")}
         variant="destructive"
         isLoading={deleteTemplate.isPending}
       />

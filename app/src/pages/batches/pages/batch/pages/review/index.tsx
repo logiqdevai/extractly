@@ -1,5 +1,6 @@
 import { useState, type FC } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { CheckCheck, FileUp, ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,8 @@ const FILTER_VALUES = DocumentFilterOptions.map((option) => option.id) as string
 
 /** One row per uploaded file. Open a file to check and fix all of its rows next to the original, then approve it. */
 const ReviewPage: FC = () => {
+  const { t } = useTranslation("batches");
+  const { t: tShared } = useTranslation("shared");
   const { batch } = useBatchContext();
   const [params, setParams] = useSearchParams();
   const filterParam = params.get("filter");
@@ -76,8 +79,8 @@ const ReviewPage: FC = () => {
               setSearch(event.target.value);
               setPage(1);
             }}
-            placeholder="Search file name"
-            aria-label="Search documents"
+            placeholder={t("review.searchPlaceholder")}
+            aria-label={t("review.searchAria")}
             className="h-10"
           />
           <Select
@@ -88,13 +91,13 @@ const ReviewPage: FC = () => {
               setSelected(new Set());
             }}
           >
-            <SelectTrigger className="h-10" aria-label="Show documents">
+            <SelectTrigger className="h-10" aria-label={t("processing.filterAria")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {DocumentFilterOptions.map((option) => (
                 <SelectItem key={option.id} value={option.id}>
-                  {option.label}
+                  {tShared(option.labelKey)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -109,24 +112,24 @@ const ReviewPage: FC = () => {
               onClick={() => approveMany.mutate({ scope: ApproveScopes.SELECTED, document_ids: [...selected] }, { onSuccess: () => setSelected(new Set()) })}
             >
               <ListChecks aria-hidden="true" />
-              Approve {selected.size} selected
+              {t("review.approveSelected", { count: selected.size })}
             </Button>
           )}
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button className="h-10 flex-1 sm:flex-none" loading={approveMany.isPending && approveMany.variables?.scope !== ApproveScopes.SELECTED} disabled={counts.total === 0}>
                 <CheckCheck aria-hidden="true" />
-                Approve all…
+                {t("review.approveAll")}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="max-w-xs">
               <DropdownMenuItem className="flex-col items-start gap-0" onSelect={() => approveMany.mutate({ scope: ApproveScopes.READY })}>
-                <span className="font-medium">Approve all ready</span>
-                <span className="text-xs text-muted-foreground">Documents with no errors or warnings</span>
+                <span className="font-medium">{t("review.approveReady")}</span>
+                <span className="text-xs text-muted-foreground">{t("review.approveReadyHint")}</span>
               </DropdownMenuItem>
               <DropdownMenuItem className="flex-col items-start gap-0" onSelect={() => approveMany.mutate({ scope: ApproveScopes.NO_ERRORS })}>
-                <span className="font-medium">Approve all without errors</span>
-                <span className="text-xs text-muted-foreground">Also those with only warnings, such as low confidence</span>
+                <span className="font-medium">{t("review.approveNoErrors")}</span>
+                <span className="text-xs text-muted-foreground">{t("review.approveNoErrorsHint")}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -135,7 +138,7 @@ const ReviewPage: FC = () => {
 
       {waiting > 0 && (
         <p className="rounded-lg bg-surface-card px-3 py-2 text-sm text-body" role="status">
-          {waiting} {waiting === 1 ? "document is" : "documents are"} still being read. Rows appear here as they finish.
+          {t("review.stillReading", { count: waiting })}
         </p>
       )}
 
@@ -147,22 +150,22 @@ const ReviewPage: FC = () => {
         counts.total === 0 ? (
           <EmptyState
             icon={<FileUp />}
-            title="No documents yet"
-            description="Upload or scan documents first."
+            title={t("review.emptyTitle")}
+            description={t("review.emptyDescription")}
             action={
               <Button asChild>
-                <Link to={Routes.batches.upload(batch.id)}>Add documents</Link>
+                <Link to={Routes.batches.upload(batch.id)}>{t("processing.addDocuments")}</Link>
               </Button>
             }
           />
         ) : (
           <EmptyState
-            title="Nothing to show"
-            description={debouncedSearch ? `No file names match "${debouncedSearch}".` : "No documents match this filter."}
+            title={t("review.noMatchTitle")}
+            description={debouncedSearch ? t("review.noMatchSearch", { query: debouncedSearch }) : t("processing.noMatchDescription")}
             action={
               filter !== DocumentFilters.ALL ? (
                 <Button variant="outline" onClick={() => setParam("filter", null)}>
-                  Show all documents
+                  {t("review.showAll")}
                 </Button>
               ) : undefined
             }
@@ -170,12 +173,12 @@ const ReviewPage: FC = () => {
         )
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">Click a file name to see all of its rows, fix values and compare them with the original.</p>
+          <p className="text-xs text-muted-foreground">{t("review.hint")}</p>
           <ReviewTable rows={rows} selected={selected} onToggle={toggle} onToggleAll={toggleAll} onOpen={(id) => setParam("document", id)} />
           {documents.data && (
             <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
               <p className="text-xs text-muted-foreground tabular-nums">
-                {documents.data.pagination.total} {documents.data.pagination.total === 1 ? "document" : "documents"}
+                {t("counts.documents", { count: documents.data.pagination.total })}
               </p>
               <Pagination currentPage={page} totalPages={documents.data.pagination.total_pages} onPageChange={setPage} />
             </div>
@@ -186,10 +189,14 @@ const ReviewPage: FC = () => {
       {counts.approved > 0 && (
         <div className="flex flex-col gap-3 rounded-xl bg-surface-card p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-ink">
-            {counts.approved} of {counts.total} {counts.total === 1 ? "document" : "documents"} approved · {counts.approved_records.toLocaleString()} {counts.approved_records === 1 ? "row" : "rows"} ready to export.
+            {t("review.approvedSummary", {
+              approved: counts.approved,
+              documents: t("counts.documents", { count: counts.total }),
+              rows: t("counts.rows", { count: counts.approved_records, formatted: counts.approved_records.toLocaleString() }),
+            })}
           </p>
           <Button className="h-10" asChild>
-            <Link to={Routes.batches.export(batch.id)}>Continue to export</Link>
+            <Link to={Routes.batches.export(batch.id)}>{t("review.continueToExport")}</Link>
           </Button>
         </div>
       )}

@@ -1,0 +1,34 @@
+{
+  "metaTitle": "Dashboard · Extractly",
+  "title": "Dashboard",
+  "description": "Your documents at a glance.",
+  "actions": {
+    "newBatch": "New batch",
+    "createTemplate": "Create a template",
+    "seeAll": "See all",
+    "startBatch": "Start a batch",
+    "importFromExcel": "Import from Excel"
+  },
+  "totalsLabel": "Totals",
+  "stats": {
+    "documents": "Documents",
+    "processedHint": "{{count}} processed",
+    "needsReview": "Needs review",
+    "stillReadingHint": "{{count}} still reading",
+    "approved": "Approved",
+    "failedHint": "{{count}} failed",
+    "exports": "Exports",
+    "batchesHint_one": "{{count}} batch",
+    "batchesHint_other": "{{count}} batches"
+  },
+  "recentBatches": "Recent batches",
+  "empty": {
+    "noBatchesTitle": "No batches yet",
+    "noBatchesDescription": "A batch is a group of documents read with one template, for example this month's invoices.",
+    "startWithTemplateTitle": "Start with a template",
+    "startWithTemplateDescription": "A template lists the Excel columns you want filled in. Build one or import an existing Excel file."
+  },
+  "errors": {
+    "load": "Could not load the dashboard."
+  }
+}

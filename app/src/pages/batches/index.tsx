@@ -1,5 +1,6 @@
 import { useState, type FC } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FolderOpen, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,8 @@ import { BatchCard } from "./components/batch-card";
 const PAGE_SIZE = 12;
 
 const BatchesPage: FC = () => {
-  usePageMetadata({ title: "Batches · Extractly" });
+  const { t } = useTranslation("batches");
+  usePageMetadata({ title: t("list.metaTitle") });
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
@@ -27,13 +29,13 @@ const BatchesPage: FC = () => {
   return (
     <>
       <PageHeader
-        title="Batches"
-        description="Every group of documents you have processed."
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <Button asChild>
             <Link to={Routes.batches.new}>
               <Plus aria-hidden="true" />
-              New batch
+              {t("list.newBatch")}
             </Link>
           </Button>
         }
@@ -45,8 +47,8 @@ const BatchesPage: FC = () => {
           setSearch(event.target.value);
           setPage(1);
         }}
-        placeholder="Search batches"
-        aria-label="Search batches"
+        placeholder={t("list.searchPlaceholder")}
+        aria-label={t("list.searchPlaceholder")}
         className="h-10 sm:max-w-xs"
       />
       {isError ? (
@@ -56,12 +58,12 @@ const BatchesPage: FC = () => {
       ) : batches.length === 0 ? (
         <EmptyState
           icon={<FolderOpen />}
-          title={debouncedSearch ? "No batches match" : "No batches yet"}
-          description={debouncedSearch ? `Nothing found for "${debouncedSearch}".` : "Start a batch, add your documents, and download the filled-in Excel file."}
+          title={debouncedSearch ? t("list.noMatchTitle") : t("list.emptyTitle")}
+          description={debouncedSearch ? t("list.noMatchDescription", { query: debouncedSearch }) : t("list.emptyDescription")}
           action={
             debouncedSearch ? undefined : (
               <Button asChild>
-                <Link to={Routes.batches.new}>Start a batch</Link>
+                <Link to={Routes.batches.new}>{t("list.startBatch")}</Link>
               </Button>
             )
           }

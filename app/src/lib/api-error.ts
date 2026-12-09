@@ -1,12 +1,13 @@
 import { isAxiosError } from "axios";
+import { t } from "@/i18n";
 
 /** Turns an API error into a sentence for the user. */
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (isAxiosError(error)) {
-    if (!error.response) return "Can't reach the server. Check your connection and try again.";
+    if (!error.response) return t("common:errors.network");
     const data = error.response.data as { message?: string | string[] } | undefined;
     const message = Array.isArray(data?.message) ? data?.message[0] : data?.message;
-    if (error.response.status === 429) return "Too many attempts. Please wait a minute and try again.";
+    if (error.response.status === 429) return t("common:errors.tooManyRequests");
     if (typeof message === "string" && message.trim()) return message;
   }
   if (error instanceof Error && error.message && !isAxiosError(error)) return error.message;

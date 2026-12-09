@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent, type FC } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, FileSpreadsheet, ShieldCheck, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,7 +13,8 @@ const ACCEPT = ".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.sp
 
 /** Reads the headers of an Excel file the user already works with, then opens them in the editor. */
 const ImportTemplatePage: FC = () => {
-  usePageMetadata({ title: "Import template · Extractly" });
+  const { t } = useTranslation("templates");
+  usePageMetadata({ title: t("metaTitle.import") });
   const navigate = useNavigate();
   const importTemplate = useImportTemplate();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -22,7 +24,7 @@ const ImportTemplatePage: FC = () => {
   const read = (file: File | undefined) => {
     if (!file) return;
     if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
-      setError("Choose an Excel (.xlsx, .xls) or CSV file.");
+      setError(t("import.invalidFile"));
       return;
     }
     setError(null);
@@ -44,11 +46,11 @@ const ImportTemplatePage: FC = () => {
         eyebrow={
           <Link to={Routes.templates.root} className="inline-flex items-center gap-1 hover:text-ink">
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Templates
+            {t("import.back")}
           </Link>
         }
-        title="Import from Excel"
-        description="Use a spreadsheet you already have. We read the header row and suggest a type for every column. You check them before saving."
+        title={t("import.title")}
+        description={t("import.description")}
       />
 
       <div
@@ -67,12 +69,12 @@ const ImportTemplatePage: FC = () => {
           <FileSpreadsheet className="size-7" aria-hidden="true" />
         </div>
         <div className="space-y-1">
-          <p className="font-medium text-ink">Drop your Excel file here</p>
-          <p className="text-sm text-muted-foreground">.xlsx, .xls or .csv. The first row with text is used as headers.</p>
+          <p className="font-medium text-ink">{t("import.drop")}</p>
+          <p className="text-sm text-muted-foreground">{t("import.dropHint")}</p>
         </div>
         <Button className="h-10" onClick={() => inputRef.current?.click()} loading={importTemplate.isPending}>
           <Upload aria-hidden="true" />
-          {importTemplate.isPending ? "Reading…" : "Choose file"}
+          {importTemplate.isPending ? t("import.reading") : t("import.chooseFile")}
         </Button>
         <input
           ref={inputRef}
@@ -80,7 +82,7 @@ const ImportTemplatePage: FC = () => {
           accept={ACCEPT}
           className="sr-only"
           tabIndex={-1}
-          aria-label="Excel file"
+          aria-label={t("import.fileLabel")}
           onChange={(event) => {
             read(event.target.files?.[0]);
             event.target.value = "";
@@ -95,7 +97,7 @@ const ImportTemplatePage: FC = () => {
 
       <p className="flex items-start gap-2 text-sm text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-        Only the column headers are kept. The file itself is read in memory and never stored.
+        {t("import.privacy")}
       </p>
     </>
   );

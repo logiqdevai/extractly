@@ -5,23 +5,23 @@ import { Routes } from "@/routes/routes";
 export const sidebarData: SidebarData = {
   navGroups: [
     {
-      title: "Work",
+      title: "nav.work",
       items: [
-        { title: "Dashboard", url: Routes.dashboard, icon: IconLayoutDashboard },
-        { title: "New batch", url: Routes.batches.new, icon: IconUpload },
+        { title: "nav.dashboard", url: Routes.dashboard, icon: IconLayoutDashboard },
+        { title: "nav.newBatch", url: Routes.batches.new, icon: IconUpload },
         {
-          title: "Batches",
+          title: "nav.batches",
           url: Routes.batches.root,
           icon: IconFolders,
           activePrefixes: [`${Routes.batches.root}/`],
           excludePaths: [Routes.batches.new],
         },
-        { title: "Exports", url: Routes.exports, icon: IconTableExport },
+        { title: "nav.exports", url: Routes.exports, icon: IconTableExport },
       ],
     },
     {
-      title: "Setup",
-      items: [{ title: "Templates", url: Routes.templates.root, icon: IconFileSpreadsheet, activePrefixes: [`${Routes.templates.root}/`] }],
+      title: "nav.setup",
+      items: [{ title: "nav.templates", url: Routes.templates.root, icon: IconFileSpreadsheet, activePrefixes: [`${Routes.templates.root}/`] }],
     },
   ],
 };

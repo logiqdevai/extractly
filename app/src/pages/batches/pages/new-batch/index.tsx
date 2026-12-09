@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, Columns3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,7 +13,8 @@ import { Routes } from "@/routes/routes";
 import { NewBatchForm } from "../../components/new-batch-form";
 
 const NewBatchPage: FC = () => {
-  usePageMetadata({ title: "New batch · Extractly" });
+  const { t } = useTranslation("batches");
+  usePageMetadata({ title: t("new.metaTitle") });
   const [params] = useSearchParams();
   const templates = useTemplates({ limit: 100 });
   const list = templates.data?.data ?? [];
@@ -23,11 +25,11 @@ const NewBatchPage: FC = () => {
         eyebrow={
           <Link to={Routes.batches.root} className="inline-flex items-center gap-1 hover:text-ink">
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Batches
+            {t("new.back")}
           </Link>
         }
-        title="New batch"
-        description="A batch is a group of documents read with one template. You can add more documents later."
+        title={t("new.title")}
+        description={t("new.description")}
       />
 
       {templates.isError ? (
@@ -37,15 +39,15 @@ const NewBatchPage: FC = () => {
       ) : list.length === 0 ? (
         <EmptyState
           icon={<Columns3 />}
-          title="You need a template first"
-          description="The template decides which Excel columns are filled in."
+          title={t("new.noTemplatesTitle")}
+          description={t("new.noTemplatesDescription")}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button asChild>
-                <Link to={Routes.templates.new}>Create a template</Link>
+                <Link to={Routes.templates.new}>{t("new.createTemplate")}</Link>
               </Button>
               <Button variant="outline" asChild>
-                <Link to={Routes.templates.import}>Import from Excel</Link>
+                <Link to={Routes.templates.import}>{t("new.importTemplate")}</Link>
               </Button>
             </div>
           }

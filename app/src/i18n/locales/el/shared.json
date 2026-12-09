@@ -1,0 +1,51 @@
+{
+  "streamState": {
+    "connecting": "Σύνδεση…",
+    "live": "Ζωντανά",
+    "reconnecting": "Επανασύνδεση…"
+  },
+  "documentFilter": {
+    "all": "Όλα τα έγγραφα",
+    "needsReview": "Προς έλεγχο",
+    "errors": "Σφάλματα επικύρωσης",
+    "missing": "Πεδία που λείπουν",
+    "lowConfidence": "Χαμηλή βεβαιότητα",
+    "duplicates": "Πιθανά διπλότυπα",
+    "failed": "Αποτυχημένα",
+    "processing": "Σε επεξεργασία",
+    "ready": "Έτοιμα",
+    "notApproved": "Μη εγκεκριμένα",
+    "approved": "Εγκεκριμένα"
+  },
+  "documentStatus": {
+    "uploaded": "Σε αναμονή",
+    "processing": "Ανάγνωση",
+    "completed": "Έτοιμο",
+    "needsReview": "Προς έλεγχο",
+    "failed": "Απέτυχε",
+    "approved": "Εγκρίθηκε"
+  },
+  "fieldChangeSource": {
+    "aiExtraction": "Διαβάστηκε από την ΑΙ",
+    "aiReextraction": "Διαβάστηκε ξανά από την ΑΙ",
+    "userEdit": "Άλλαξε από εσάς"
+  },
+  "pageTextSource": {
+    "textLayer": "Κείμενο από το PDF",
+    "ocr": "Κείμενο από τη σάρωση",
+    "spreadsheet": "Κελιά υπολογιστικού φύλλου"
+  },
+  "issueCode": {
+    "requiredMissing": "Λείπει υποχρεωτική τιμή",
+    "invalidDate": "Μη έγκυρη ημερομηνία",
+    "invalidNumber": "Μη έγκυρος αριθμός",
+    "invalidAmount": "Ασυνήθιστο ποσό",
+    "invalidVatNumber": "Μορφή ΑΦΜ",
+    "totalMismatch": "Καθαρή αξία + ΦΠΑ ≠ Σύνολο",
+    "lowConfidence": "Χαμηλή βεβαιότητα",
+    "uncertainMapping": "Αβέβαιη στήλη",
+    "duplicateInvoiceNumber": "Διπλός αριθμός τιμολογίου",
+    "possibleDuplicate": "Πιθανό διπλότυπο",
+    "duplicateFile": "Ίδιο αρχείο δύο φορές"
+  }
+}

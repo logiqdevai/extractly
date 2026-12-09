@@ -1,4 +1,5 @@
 import { useState, type FC } from "react";
+import { useTranslation } from "react-i18next";
 import { FileSpreadsheet } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -12,19 +13,20 @@ import { ExportList } from "./components/export-list";
 const PAGE_SIZE = 20;
 
 const ExportsPage: FC = () => {
-  usePageMetadata({ title: "Exports · Extractly" });
+  const { t } = useTranslation("exports");
+  usePageMetadata({ title: t("metaTitle") });
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, error, refetch } = useExports({ page, limit: PAGE_SIZE });
 
   return (
     <>
-      <PageHeader title="Exports" description="Every Excel file you have made. Downloads are rebuilt from the saved snapshot, so they never change." />
+      <PageHeader title={t("title")} description={t("description")} />
       {isError ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : isLoading ? (
         <TableSkeleton rows={6} columns={2} />
       ) : !data?.data.length ? (
-        <EmptyState icon={<FileSpreadsheet />} title="No exports yet" description="Approve documents in a batch and export them to Excel." />
+        <EmptyState icon={<FileSpreadsheet />} title={t("empty.title")} description={t("empty.description")} />
       ) : (
         <>
           <ExportList exports={data.data} showBatch />

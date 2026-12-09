@@ -33,8 +33,9 @@ const EnvSchema = z
     OPENAI_OCR_MODEL: z.string().optional(),
     OPENAI_REASONING_EFFORT: z
       .enum(['minimal', 'low', 'medium', 'high'])
-      .optional(),
-    OPENAI_TIMEOUT_MS: z.coerce.number().int().positive().default(180000),
+      // Extraction is mostly copying; "low" keeps long registers inside the request timeout.
+      .default('low'),
+    OPENAI_TIMEOUT_MS: z.coerce.number().int().positive().default(300000),
 
     UPLOAD_MAX_FILE_SIZE_MB: z.coerce.number().positive().default(20),
     UPLOAD_MAX_FILES_PER_REQUEST: z.coerce

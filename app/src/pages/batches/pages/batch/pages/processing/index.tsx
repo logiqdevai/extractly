@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useDocuments, useRetryDocument } from "@/features/documents/hooks/use-documents";
 import { DocumentFilters, DocumentStatuses, type DocumentFilter } from "@/features/documents/interfaces/documents.interfaces";
 import { DocumentFilterOptions } from "@/config/constants/dropdowns/documents/document-filter.options";
+import { isUnreadable } from "@/features/documents/utils/document-state";
 import { formatBytes } from "@/lib/api-error";
 import { Routes } from "@/routes/routes";
 import { useBatchContext } from "../../batch-context";
@@ -103,10 +104,11 @@ const ProcessingPage: FC = () => {
                   </p>
                   {document.status === DocumentStatuses.FAILED && document.last_error && <p className="mt-1 text-xs text-destructive">{document.last_error}</p>}
                   {document.needs_file && <p className="mt-1 text-xs text-warning">The file is needed again to continue. Upload it once more; it will be matched automatically.</p>}
+                  {isUnreadable(document) && <p className="mt-1 text-xs text-muted-foreground">Trying again will not help with this file. Remove it and upload a corrected one.</p>}
                 </div>
                 <div className="flex items-center justify-between gap-2 sm:justify-end">
                   <DocumentStatusBadge status={document.status} approved={!!document.approved_at} />
-                  {document.status === DocumentStatuses.FAILED && !document.needs_file && (
+                  {document.status === DocumentStatuses.FAILED && !document.needs_file && !isUnreadable(document) && (
                     <Button variant="outline" size="sm" className="h-9" onClick={() => retry.mutate(document.id)} disabled={retry.isPending && retry.variables === document.id}>
                       <RotateCw aria-hidden="true" />
                       Try again

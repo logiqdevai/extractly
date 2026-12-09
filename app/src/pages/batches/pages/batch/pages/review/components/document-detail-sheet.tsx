@@ -18,6 +18,7 @@ import {
   useUnapproveDocument,
 } from "@/features/documents/hooks/use-documents";
 import { DocumentStatuses, IssueSeverities, type DocumentDetail } from "@/features/documents/interfaces/documents.interfaces";
+import { isUnreadable } from "@/features/documents/utils/document-state";
 import type { BatchDetail } from "@/features/batches/interfaces/batches.interfaces";
 import { ACCEPTED_FILE_INPUT } from "@/features/documents/utils/upload-chunks";
 import { formatBytes } from "@/lib/api-error";
@@ -201,7 +202,7 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
-                  {data.status === DocumentStatuses.FAILED && !data.needs_file && (
+                  {data.status === DocumentStatuses.FAILED && !data.needs_file && !isUnreadable(data) && (
                     <DropdownMenuItem onSelect={() => retry.mutate(data.id)}>
                       <RotateCw aria-hidden="true" />
                       Try again

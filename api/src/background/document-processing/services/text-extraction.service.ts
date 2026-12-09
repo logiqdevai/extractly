@@ -80,7 +80,7 @@ export class TextExtractionService {
     if (SPREADSHEET_FILE_TYPES.includes(fileType))
       return this.fromSpreadsheet(buffer, fileType);
 
-    throw new ProcessingError('This file type is not supported.', false);
+    throw new ProcessingError('This file type is not supported.', false, true);
   }
 
   private async fromImage(
@@ -121,6 +121,7 @@ export class TextExtractionService {
       throw new ProcessingError(
         `This PDF has ${scanned.length} scanned pages; the limit is ${this.maxOcrPages}. Split it into smaller files.`,
         false,
+        true,
       );
     }
 
@@ -134,6 +135,7 @@ export class TextExtractionService {
       throw new ProcessingError(
         'This PDF could not be opened for OCR. It may be damaged.',
         false,
+        true,
       );
     }
 
@@ -180,7 +182,7 @@ export class TextExtractionService {
       const result = await parser.getText();
       const sorted = [...result.pages].sort((a, b) => a.num - b.num);
       if (sorted.length === 0)
-        throw new ProcessingError('This PDF has no pages.', false);
+        throw new ProcessingError('This PDF has no pages.', false, true);
       return sorted.map((page) => page.text ?? '');
     } catch (error) {
       if (error instanceof ProcessingError) throw error;
@@ -192,11 +194,13 @@ export class TextExtractionService {
         throw new ProcessingError(
           'This PDF is password-protected. Remove the password and upload it again.',
           false,
+          true,
         );
       }
       throw new ProcessingError(
         'This PDF could not be read. It may be damaged.',
         false,
+        true,
       );
     } finally {
       await parser.destroy().catch(() => undefined);
@@ -214,6 +218,7 @@ export class TextExtractionService {
       throw new ProcessingError(
         'This spreadsheet could not be read. It may be damaged.',
         false,
+        true,
       );
     }
 
@@ -236,7 +241,7 @@ export class TextExtractionService {
     }
 
     if (pages.length === 0)
-      throw new ProcessingError('This spreadsheet is empty.', false);
+      throw new ProcessingError('This spreadsheet is empty.', false, true);
     return pages;
   }
 }

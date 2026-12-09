@@ -248,6 +248,8 @@ export class DocumentProcessorService {
     needsFile: boolean,
   ): Promise<void> {
     const message = this.userMessage(error);
+    // A file that cannot be read at all gains nothing from being uploaded again.
+    const permanent = error instanceof ProcessingError && error.permanent;
     const retry =
       !needsFile &&
       this.isRetryable(error) &&
@@ -298,7 +300,7 @@ export class DocumentProcessorService {
             last_error: message,
             next_attempt_at: null,
             processed_at: new Date(),
-            needs_file: needsFile || hasText === 0,
+            needs_file: !permanent && (needsFile || hasText === 0),
           },
         });
         // A failed document without saved text must be uploaded again; don't hold its bytes.

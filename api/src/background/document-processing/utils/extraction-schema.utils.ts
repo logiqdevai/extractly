@@ -218,8 +218,8 @@ export function buildExtractionPrompt(
   return { prompt, truncated };
 }
 
-/** Spreadsheet text is read in small parts so that a long register does not overflow one AI answer. */
-export const SPREADSHEET_WINDOW_CHARS = 8000;
+/** Text is read in small parts so a long register (spreadsheet or PDF) fits one AI answer and one request timeout. */
+export const SPREADSHEET_WINDOW_CHARS = 2500;
 
 /**
  * Splits the pages into parts of at most `budget` characters, so that long files are read in several

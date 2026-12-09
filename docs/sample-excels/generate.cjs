@@ -74,6 +74,9 @@ const cp1253 = { 'Α': 0xc1, 'Β': 0xc2, 'Γ': 0xc3, 'Δ': 0xc4, 'Ε': 0xc5, 'Ζ
 const toCp1253 = (s) => Buffer.from([...s].map((c) => (c.charCodeAt(0) < 128 ? c.charCodeAt(0) : cp1253[c] ?? 0x3f)));
 fs.writeFileSync(out('12-ok-csv-greek-windows1253.csv'), toCp1253('Α/Α;Ημερομηνία;Επωνυμία Εκδότη;ΑΦΜ Εκδότη;Σύνολο\nΤΙΜ-1;15/01/2026;Άλφα;094019245;124,00\n'));
 
+// Headers the template cannot be matched to: the AI has to read it and split it into one row per invoice.
+fs.writeFileSync(out('14-ok-ai-split-unmatched-headers.csv'), 'X1,X2,X3,X4,X5,X6,X7'+String.fromCharCode(10)+'ΤΙΜ-501,03/02/2026,Alpha Foods SA,094019245,100.00,24.00,124.00'+String.fromCharCode(10)+'ΤΙΜ-502,04/02/2026,Beta Cleaning OE,801234567,50.00,6.50,56.50'+String.fromCharCode(10)+'ΤΙΜ-503,05/02/2026,Gamma Print EPE,998877665,200.00,48.00,248.00'+String.fromCharCode(10), 'utf8');
+
 writeBook('13-warn-over-80-columns.xlsx', book([['Sheet1', [
   Array.from({ length: 85 }, (_, i) => `Column ${i + 1}`),
   Array.from({ length: 85 }, (_, i) => i),

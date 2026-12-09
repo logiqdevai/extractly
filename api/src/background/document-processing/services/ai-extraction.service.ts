@@ -28,6 +28,7 @@ import {
 
 /** A very long file is refused instead of running up an unbounded number of AI calls. */
 const MAX_WINDOWS = 60;
+const WINDOW_CONCURRENCY = 4;
 
 export interface ExtractionTarget {
   id: string;
@@ -78,14 +79,10 @@ export class AiExtractionService {
     dateFormat: DateFormat,
     pages: PageText[],
   ): Promise<ExtractionOutcome> {
-    const isSpreadsheet = pages.every(
-      (page) => page.source === PageTextSource.SPREADSHEET,
-    );
+    // Every file is read in small parts: a long register (spreadsheet or PDF) would overflow one AI answer.
     const windows = buildWindows(
       pages,
-      isSpreadsheet
-        ? Math.min(SPREADSHEET_WINDOW_CHARS, this.maxChars)
-        : this.maxChars,
+      Math.min(SPREADSHEET_WINDOW_CHARS, this.maxChars),
     );
     if (windows.length > MAX_WINDOWS) {
       throw new ProcessingError(
@@ -101,34 +98,43 @@ export class AiExtractionService {
     let inputTokens: number | null = null;
     let outputTokens: number | null = null;
     let model = '';
-    for (const [index, windowPages] of windows.entries()) {
-      const { prompt } = buildExtractionPrompt(
-        columns,
-        windowPages,
-        document.file_name,
-        this.maxChars,
-        { index: index + 1, total: windows.length },
+    // Windows are read WINDOW_CONCURRENCY at a time (answers keep the document order), so a long register takes
+    // about as long as its slowest part instead of the sum of all parts.
+    for (let start = 0; start < windows.length; start += WINDOW_CONCURRENCY) {
+      const batch = windows.slice(start, start + WINDOW_CONCURRENCY);
+      const answers = await Promise.all(
+        batch.map((windowPages, offset) => {
+          const { prompt } = buildExtractionPrompt(
+            columns,
+            windowPages,
+            document.file_name,
+            this.maxChars,
+            { index: start + offset + 1, total: windows.length },
+          );
+          return this.openAi.structured<AiExtractionResponse>({
+            operation: 'extract',
+            reference: document.id,
+            system: EXTRACTION_SYSTEM_PROMPT,
+            user: prompt,
+            schema_name: 'document_records',
+            schema,
+          });
+        }),
       );
-      const { data, usage } =
-        await this.openAi.structured<AiExtractionResponse>({
-          operation: 'extract',
-          reference: document.id,
-          system: EXTRACTION_SYSTEM_PROMPT,
-          user: prompt,
-          schema_name: 'document_records',
-          schema,
-        });
-      results.push(data);
-      model = usage.model;
-      if (usage.input_tokens !== null)
-        inputTokens = (inputTokens ?? 0) + usage.input_tokens;
-      if (usage.output_tokens !== null)
-        outputTokens = (outputTokens ?? 0) + usage.output_tokens;
-      for (const record of data?.records ?? []) {
-        records.push({
-          fields: mapExtraction(columns, record, lastPage, dateFormat),
-          window_pages: windowPages.map((page) => page.page_number),
-        });
+      for (const [offset, { data, usage }] of answers.entries()) {
+        const windowPages = batch[offset];
+        results.push(data);
+        model = usage.model;
+        if (usage.input_tokens !== null)
+          inputTokens = (inputTokens ?? 0) + usage.input_tokens;
+        if (usage.output_tokens !== null)
+          outputTokens = (outputTokens ?? 0) + usage.output_tokens;
+        for (const record of data?.records ?? []) {
+          records.push({
+            fields: mapExtraction(columns, record, lastPage, dateFormat),
+            window_pages: windowPages.map((page) => page.page_number),
+          });
+        }
       }
     }
 
@@ -262,6 +268,12 @@ export class AiExtractionService {
           };
         });
 
+        // Extra rows sit right after the file they came from, in order.
+        const origin = await tx.document.findUnique({
+          where: { id: document.id },
+          select: { created_at: true },
+        });
+        const base = (origin?.created_at ?? now).getTime();
         await tx.document.update({
           where: { id: document.id },
           data: {
@@ -274,6 +286,7 @@ export class AiExtractionService {
               id: item.id,
               batch_id: document.batch_id,
               user_id: document.user_id,
+              created_at: new Date(base + item.number - 1),
               file_name: sanitizeFileName(
                 `${document.file_name} · record ${item.number}`,
               ),

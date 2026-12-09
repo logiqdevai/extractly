@@ -1,0 +1,544 @@
+{
+  "p01-ok-three-invoices-three-pages.pdf": {
+    "expected_rows": 3,
+    "rows": [
+      {
+        "invoice": "ΤΙΜ-2601",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "660.00",
+        "vat_amount": "158.40",
+        "total": "818.40",
+        "date": "2026-01-15"
+      },
+      {
+        "invoice": "ΤΙΜ-2602",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "482.00",
+        "vat_amount": "115.68",
+        "total": "597.68",
+        "date": "2026-01-22"
+      },
+      {
+        "invoice": "ΤΙΜ-2603",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "246.00",
+        "vat_amount": "31.98",
+        "total": "277.98",
+        "date": "2026-02-03"
+      }
+    ]
+  },
+  "p02-ok-one-invoice-two-pages.pdf": {
+    "expected_rows": 1,
+    "rows": [
+      {
+        "invoice": "ΤΙΜ-2610",
+        "supplier": "Ζήτα Τρόφιμα Α.Ε.",
+        "vat": "070112236",
+        "net": "1030.50",
+        "vat_amount": "247.32",
+        "total": "1277.82",
+        "date": "2026-03-09"
+      }
+    ]
+  },
+  "p03-ok-four-invoices-one-page.pdf": {
+    "expected_rows": 4,
+    "rows": [
+      {
+        "invoice": "ΤΙΜ-2710",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "60.00",
+        "vat_amount": "14.40",
+        "total": "74.40",
+        "date": "2026-04-02"
+      },
+      {
+        "invoice": "ΤΙΜ-2711",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "150.00",
+        "vat_amount": "36.00",
+        "total": "186.00",
+        "date": "2026-04-03"
+      },
+      {
+        "invoice": "ΤΙΜ-2712",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "270.00",
+        "vat_amount": "64.80",
+        "total": "334.80",
+        "date": "2026-04-04"
+      },
+      {
+        "invoice": "ΤΙΜ-2713",
+        "supplier": "Ζήτα Τρόφιμα Α.Ε.",
+        "vat": "070112236",
+        "net": "420.00",
+        "vat_amount": "100.80",
+        "total": "520.80",
+        "date": "2026-04-05"
+      }
+    ]
+  },
+  "p04-ok-purchases-ledger-40-rows.pdf": {
+    "expected_rows": 40,
+    "rows": [
+      {
+        "invoice": "ΑΓ-3000",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "40.14",
+        "vat_amount": "9.63",
+        "total": "49.77",
+        "date": "2026-05-01"
+      },
+      {
+        "invoice": "ΑΓ-3001",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "575.70",
+        "vat_amount": "138.17",
+        "total": "713.87",
+        "date": "2026-05-02"
+      },
+      {
+        "invoice": "ΑΓ-3002",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "228.52",
+        "vat_amount": "54.84",
+        "total": "283.36",
+        "date": "2026-05-03"
+      },
+      {
+        "invoice": "ΑΓ-3003",
+        "supplier": "Ζήτα Τρόφιμα Α.Ε.",
+        "vat": "070112236",
+        "net": "257.15",
+        "vat_amount": "61.72",
+        "total": "318.87",
+        "date": "2026-05-04"
+      },
+      {
+        "invoice": "ΑΓ-3004",
+        "supplier": "Ήτα Print Ε.Π.Ε.",
+        "vat": "080990016",
+        "net": "738.12",
+        "vat_amount": "177.15",
+        "total": "915.27",
+        "date": "2026-05-05"
+      },
+      {
+        "invoice": "ΑΓ-3005",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "335.05",
+        "vat_amount": "80.41",
+        "total": "415.46",
+        "date": "2026-05-06"
+      },
+      {
+        "invoice": "ΑΓ-3006",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "584.35",
+        "vat_amount": "140.24",
+        "total": "724.59",
+        "date": "2026-05-07"
+      },
+      {
+        "invoice": "ΑΓ-3007",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "747.45",
+        "vat_amount": "179.39",
+        "total": "926.84",
+        "date": "2026-05-08"
+      },
+      {
+        "invoice": "ΑΓ-3008",
+        "supplier": "Ζήτα Τρόφιμα Α.Ε.",
+        "vat": "070112236",
+        "net": "796.31",
+        "vat_amount": "191.11",
+        "total": "987.42",
+        "date": "2026-05-09"
+      },
+      {
+        "invoice": "ΑΓ-3009",
+        "supplier": "Ήτα Print Ε.Π.Ε.",
+        "vat": "080990016",
+        "net": "224.13",
+        "vat_amount": "53.79",
+        "total": "277.92",
+        "date": "2026-05-10"
+      },
+      {
+        "invoice": "ΑΓ-3010",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "604.15",
+        "vat_amount": "145.00",
+        "total": "749.15",
+        "date": "2026-05-11"
+      },
+      {
+        "invoice": "ΑΓ-3011",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "870.46",
+        "vat_amount": "208.91",
+        "total": "1079.37",
+        "date": "2026-05-12"
+      },
+      {
+        "invoice": "ΑΓ-3012",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "108.05",
+        "vat_amount": "25.93",
+        "total": "133.98",
+        "date": "2026-05-13"
+      },
+      {
+        "invoice": "ΑΓ-3013",
+        "supplier": "Ζήτα Τρόφιμα Α.Ε.",
+        "vat": "070112236",
+        "net": "640.27",
+        "vat_amount": "153.66",
+        "total": "793.93",
+        "date": "2026-05-14"
+      },
+      {
+        "invoice": "ΑΓ-3014",
+        "supplier": "Ήτα Print Ε.Π.Ε.",
+        "vat": "080990016",
+        "net": "169.09",
+        "vat_amount": "40.58",
+        "total": "209.67",
+        "date": "2026-05-15"
+      },
+      {
+        "invoice": "ΑΓ-3015",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "563.79",
+        "vat_amount": "135.31",
+        "total": "699.10",
+        "date": "2026-05-16"
+      },
+      {
+        "invoice": "ΑΓ-3016",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "162.79",
+        "vat_amount": "39.07",
+        "total": "201.86",
+        "date": "2026-05-17"
+      },
+      {
+        "invoice": "ΑΓ-3017",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "909.03",
+        "vat_amount": "218.17",
+        "total": "1127.20",
+        "date": "2026-05-18"
+      },
+      {
+        "invoice": "ΑΓ-3018",
+        "supplier": "Ζήτα Τρόφιμα Α.Ε.",
+        "vat": "070112236",
+        "net": "115.13",
+        "vat_amount": "27.63",
+        "total": "142.76",
+        "date": "2026-05-19"
+      },
+      {
+        "invoice": "ΑΓ-3019",
+        "supplier": "Ήτα Print Ε.Π.Ε.",
+        "vat": "080990016",
+        "net": "729.65",
+        "vat_amount": "175.12",
+        "total": "904.77",
+        "date": "2026-05-20"
+      },
+      {
+        "invoice": "ΑΓ-3020",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "111.74",
+        "vat_amount": "26.82",
+        "total": "138.56",
+        "date": "2026-05-21"
+      },
+      {
+        "invoice": "ΑΓ-3021",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "924.12",
+        "vat_amount": "221.79",
+        "total": "1145.91",
+        "date": "2026-05-22"
+      },
+      {
+        "invoice": "ΑΓ-3022",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "306.84",
+        "vat_amount": "73.64",
+        "total": "380.48",
+        "date": "2026-05-23"
+      },
+      {
+        "invoice": "ΑΓ-3023",
+        "supplier": "Ζήτα Τρόφιμα Α.Ε.",
+        "vat": "070112236",
+        "net": "553.89",
+        "vat_amount": "132.93",
+        "total": "686.82",
+        "date": "2026-05-24"
+      },
+      {
+        "invoice": "ΑΓ-3024",
+        "supplier": "Ήτα Print Ε.Π.Ε.",
+        "vat": "080990016",
+        "net": "319.67",
+        "vat_amount": "76.72",
+        "total": "396.39",
+        "date": "2026-05-25"
+      },
+      {
+        "invoice": "ΑΓ-3025",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "697.66",
+        "vat_amount": "167.44",
+        "total": "865.10",
+        "date": "2026-05-26"
+      },
+      {
+        "invoice": "ΑΓ-3026",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "177.69",
+        "vat_amount": "42.65",
+        "total": "220.34",
+        "date": "2026-05-27"
+      },
+      {
+        "invoice": "ΑΓ-3027",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "45.32",
+        "vat_amount": "10.88",
+        "total": "56.20",
+        "date": "2026-05-28"
+      },
+      {
+        "invoice": "ΑΓ-3028",
+        "supplier": "Ζήτα Τρόφιμα Α.Ε.",
+        "vat": "070112236",
+        "net": "353.12",
+        "vat_amount": "84.75",
+        "total": "437.87",
+        "date": "2026-05-01"
+      },
+      {
+        "invoice": "ΑΓ-3029",
+        "supplier": "Ήτα Print Ε.Π.Ε.",
+        "vat": "080990016",
+        "net": "92.36",
+        "vat_amount": "22.17",
+        "total": "114.53",
+        "date": "2026-05-02"
+      },
+      {
+        "invoice": "ΑΓ-3030",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "538.33",
+        "vat_amount": "129.20",
+        "total": "667.53",
+        "date": "2026-05-03"
+      },
+      {
+        "invoice": "ΑΓ-3031",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "852.26",
+        "vat_amount": "204.54",
+        "total": "1056.80",
+        "date": "2026-05-04"
+      },
+      {
+        "invoice": "ΑΓ-3032",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "183.28",
+        "vat_amount": "43.99",
+        "total": "227.27",
+        "date": "2026-05-05"
+      },
+      {
+        "invoice": "ΑΓ-3033",
+        "supplier": "Ζήτα Τρόφιμα Α.Ε.",
+        "vat": "070112236",
+        "net": "583.83",
+        "vat_amount": "140.12",
+        "total": "723.95",
+        "date": "2026-05-06"
+      },
+      {
+        "invoice": "ΑΓ-3034",
+        "supplier": "Ήτα Print Ε.Π.Ε.",
+        "vat": "080990016",
+        "net": "731.21",
+        "vat_amount": "175.49",
+        "total": "906.70",
+        "date": "2026-05-07"
+      },
+      {
+        "invoice": "ΑΓ-3035",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "515.64",
+        "vat_amount": "123.75",
+        "total": "639.39",
+        "date": "2026-05-08"
+      },
+      {
+        "invoice": "ΑΓ-3036",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "781.59",
+        "vat_amount": "187.58",
+        "total": "969.17",
+        "date": "2026-05-09"
+      },
+      {
+        "invoice": "ΑΓ-3037",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "768.92",
+        "vat_amount": "184.54",
+        "total": "953.46",
+        "date": "2026-05-10"
+      },
+      {
+        "invoice": "ΑΓ-3038",
+        "supplier": "Ζήτα Τρόφιμα Α.Ε.",
+        "vat": "070112236",
+        "net": "172.17",
+        "vat_amount": "41.32",
+        "total": "213.49",
+        "date": "2026-05-11"
+      },
+      {
+        "invoice": "ΑΓ-3039",
+        "supplier": "Ήτα Print Ε.Π.Ε.",
+        "vat": "080990016",
+        "net": "629.87",
+        "vat_amount": "151.17",
+        "total": "781.04",
+        "date": "2026-05-12"
+      }
+    ]
+  },
+  "p05-ok-scanned-three-invoices.pdf": {
+    "expected_rows": 3,
+    "rows": [
+      {
+        "invoice": "ΤΙΜ-2601",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "660.00",
+        "vat_amount": "158.40",
+        "total": "818.40",
+        "date": "2026-01-15"
+      },
+      {
+        "invoice": "ΤΙΜ-2602",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "482.00",
+        "vat_amount": "115.68",
+        "total": "597.68",
+        "date": "2026-01-22"
+      },
+      {
+        "invoice": "ΤΙΜ-2603",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "246.00",
+        "vat_amount": "31.98",
+        "total": "277.98",
+        "date": "2026-02-03"
+      }
+    ],
+    "note": "image-only PDF: read with OCR"
+  },
+  "p06-ok-invoice-photo.png": {
+    "expected_rows": 1,
+    "rows": [
+      {
+        "invoice": "ΤΙΜ-2620",
+        "supplier": "Ήτα Print Ε.Π.Ε.",
+        "vat": "080990016",
+        "net": "210.00",
+        "vat_amount": "50.40",
+        "total": "260.40",
+        "date": "2026-06-11"
+      }
+    ],
+    "note": "image: read with OCR"
+  },
+  "p07-ok-invoice-spanning-a-page-break.pdf": {
+    "expected_rows": 3,
+    "rows": [
+      {
+        "invoice": "ΤΙΜ-2701",
+        "supplier": "Αλφα Εμπορική Α.Ε.",
+        "vat": "094019245",
+        "net": "99.00",
+        "vat_amount": "23.76",
+        "total": "122.76",
+        "date": "2026-07-01"
+      },
+      {
+        "invoice": "ΤΙΜ-2702",
+        "supplier": "Γάμμα Τεχνική Ο.Ε.",
+        "vat": "080123455",
+        "net": "502.00",
+        "vat_amount": "120.48",
+        "total": "622.48",
+        "date": "2026-07-02"
+      },
+      {
+        "invoice": "ΤΙΜ-2703",
+        "supplier": "Δέλτα Logistics Ι.Κ.Ε.",
+        "vat": "099887768",
+        "net": "150.00",
+        "vat_amount": "36.00",
+        "total": "186.00",
+        "date": "2026-07-03"
+      }
+    ],
+    "note": "an invoice may be cut by the page break"
+  },
+  "p10-fail-corrupt.pdf": {
+    "expected": "Failed: This PDF could not be read. It may be damaged."
+  },
+  "p11-warn-not-an-invoice.pdf": {
+    "expected": "Needs review with missing values (nothing to extract)"
+  },
+  "p12-fail-blank-page.pdf": {
+    "expected": "Failed: no readable text"
+  }
+}

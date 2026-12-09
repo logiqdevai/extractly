@@ -420,9 +420,10 @@ export class DocumentsService {
   ): Promise<string[]> {
     const now = new Date();
     const sizePerRow = Math.ceil(file.buffer.length / split.rows.length);
-    const rows = split.rows.map((row) => ({
+    const rows = split.rows.map((row, index) => ({
       id: randomUUID(),
       row,
+      index,
       file_name: sanitizeFileName(
         split.sheet_count > 1
           ? `${file.file_name} · ${row.sheet_name} · row ${row.row_number}`
@@ -438,8 +439,10 @@ export class DocumentsService {
       async (tx) => {
         for (const part of chunks(rows)) {
           await tx.document.createMany({
-            data: part.map(({ id, row, file_name }) => ({
+            data: part.map(({ id, row, index, file_name }) => ({
               id,
+              // One millisecond apart, so rows keep the order they have in the file.
+              created_at: new Date(now.getTime() + index),
               batch_id: batchId,
               user_id: userId,
               file_name,

@@ -40,5 +40,8 @@ export interface DocumentIssue {
   severity: IssueSeverity;
   column_key: string | null;
   message: string;
+  /** Other files (DUPLICATE_FILE). */
   related_document_ids?: string[];
+  /** Other records (duplicate invoice checks). */
+  related_record_ids?: string[];
 }

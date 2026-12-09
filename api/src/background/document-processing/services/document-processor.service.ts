@@ -188,33 +188,19 @@ export class DocumentProcessorService {
         document.id,
         finalStatus,
       );
-      if (outcome.created_document_ids.length > 0) {
-        // The file held several records: announce the extra rows so open screens add them.
-        const added = await this.prisma.document.findMany({
-          where: { id: { in: outcome.created_document_ids } },
-          select: { id: true, status: true },
-        });
-        for (const row of added) {
-          this.events.emitDocumentStatus(
-            document.user_id,
-            document.batch_id,
-            row.id,
-            row.status,
-          );
-        }
-        this.events.emit(
-          document.user_id,
-          document.batch_id,
-          BatchEventTypes.DOCUMENTS_CHANGED,
-          { reason: 'split', added: added.length },
-        );
-        this.logger.log({
-          event: 'document.split_into_records',
-          document_id: document.id,
-          batch_id: document.batch_id,
-          records: added.length + 1,
-        });
-      }
+      // The rows of this file were (re)written: open review screens reload them.
+      this.events.emit(
+        document.user_id,
+        document.batch_id,
+        BatchEventTypes.DOCUMENTS_CHANGED,
+        { reason: 'records', document_id: document.id },
+      );
+      this.logger.log({
+        event: 'document.records_extracted',
+        document_id: document.id,
+        batch_id: document.batch_id,
+        records: outcome.record_count,
+      });
       for (const other of changed.filter((item) => item.id !== document.id)) {
         this.events.emitDocumentStatus(
           document.user_id,

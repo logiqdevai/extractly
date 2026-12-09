@@ -31,13 +31,20 @@ export interface SpreadsheetRow {
   sheet_name: string;
   /** 1-based position of this data row within its sheet (blank rows are not counted). */
   row_number: number;
+  /** The page (sheet) of the document this row is on. */
+  page_number: number;
   fields: SpreadsheetRowField[];
-  /** Header + row as text, kept as the "page" so the review preview can show where values came from. */
+}
+
+/** One page per used sheet: its header and data lines as text, for the review preview and re-reading. */
+export interface SpreadsheetPage {
+  page_number: number;
   text: string;
 }
 
 export interface SpreadsheetSplit {
   rows: SpreadsheetRow[];
+  pages: SpreadsheetPage[];
   sheet_count: number;
 }
 
@@ -109,7 +116,7 @@ export function splitSpreadsheet(
 ): SpreadsheetSplit | null {
   const workbook = readWorkbook(buffer, fileType);
   const rows: SpreadsheetRow[] = [];
-  let sheetCount = 0;
+  const pages: SpreadsheetPage[] = [];
 
   for (const sheetName of workbook.SheetNames.slice(0, MAX_SHEETS)) {
     const sheet = workbook.Sheets[sheetName];
@@ -122,7 +129,8 @@ export function splitSpreadsheet(
     if (mapping.size === 0) continue;
 
     const headerLine = headers.filter(Boolean).join(' | ');
-    let used = false;
+    const pageNumber = pages.length + 1;
+    const lines: string[] = [];
     let sequence = 0;
     for (let i = headerIndex + 1; i < all.length; i += 1) {
       const cells = all[i];
@@ -149,21 +157,26 @@ export function splitSpreadsheet(
       if (rows.length >= MAX_ROWS_PER_FILE)
         throw new SpreadsheetTooLargeError();
       sequence += 1;
-      const rowLine = cells.map((cell) => cellToText(cell)).join(' | ');
+      lines.push(
+        cells
+          .map((cell) => cellToText(cell))
+          .join(' | ')
+          .replace(/( \| )+$/, ''),
+      );
       rows.push({
         sheet_name: sheetName,
         row_number: sequence,
+        page_number: pageNumber,
         fields,
-        text: [
-          `Sheet: ${sheetName} (row ${sequence})`,
-          headerLine,
-          rowLine.replace(/( \| )+$/, ''),
-        ].join('\n'),
       });
-      used = true;
     }
-    if (used) sheetCount += 1;
+    if (lines.length > 0) {
+      pages.push({
+        page_number: pageNumber,
+        text: [`Sheet: ${sheetName}`, headerLine, ...lines].join('\n'),
+      });
+    }
   }
 
-  return rows.length > 0 ? { rows, sheet_count: sheetCount } : null;
+  return rows.length > 0 ? { rows, pages, sheet_count: pages.length } : null;
 }

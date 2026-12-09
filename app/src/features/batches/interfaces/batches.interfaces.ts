@@ -12,6 +12,9 @@ export interface BatchCounts {
   approved: number;
   duplicates: number;
   with_errors: number;
+  /** Data rows in all documents, and in the approved ones (what an export contains). */
+  records: number;
+  approved_records: number;
 }
 
 /** A template column frozen into the batch. `key` identifies the column in extracted fields. */

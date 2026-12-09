@@ -45,7 +45,9 @@ export type TemplateColumn = $Result.DefaultSelection<Prisma.$TemplateColumnPayl
 export type Batch = $Result.DefaultSelection<Prisma.$BatchPayload>
 /**
  * Model Document
- * The job store for background processing: status + attempts + next_attempt_at drive the worker.
+ * One uploaded file. It is also the job store for background processing: status + attempts +
+ * next_attempt_at drive the worker. The data it holds is in its records (one per invoice / spreadsheet row);
+ * the issue counters here are the totals over its records plus file-level issues (same file uploaded twice).
  */
 export type Document = $Result.DefaultSelection<Prisma.$DocumentPayload>
 /**
@@ -54,8 +56,14 @@ export type Document = $Result.DefaultSelection<Prisma.$DocumentPayload>
  */
 export type DocumentPage = $Result.DefaultSelection<Prisma.$DocumentPagePayload>
 /**
+ * Model DocumentRecord
+ * One row of data found in a document: a spreadsheet line, or one invoice of a PDF that holds several.
+ * It becomes one row of the export. `position` is its order inside the file (1-based).
+ */
+export type DocumentRecord = $Result.DefaultSelection<Prisma.$DocumentRecordPayload>
+/**
  * Model ExtractedField
- * Current value for one template column of one document. ai_value keeps what the AI returned.
+ * Current value for one template column of one record. ai_value keeps what the AI returned.
  */
 export type ExtractedField = $Result.DefaultSelection<Prisma.$ExtractedFieldPayload>
 /**
@@ -386,6 +394,16 @@ export class PrismaClient<
     * ```
     */
   get documentPage(): Prisma.DocumentPageDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.documentRecord`: Exposes CRUD operations for the **DocumentRecord** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more DocumentRecords
+    * const documentRecords = await prisma.documentRecord.findMany()
+    * ```
+    */
+  get documentRecord(): Prisma.DocumentRecordDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.extractedField`: Exposes CRUD operations for the **ExtractedField** model.
@@ -881,6 +899,7 @@ export namespace Prisma {
     Batch: 'Batch',
     Document: 'Document',
     DocumentPage: 'DocumentPage',
+    DocumentRecord: 'DocumentRecord',
     ExtractedField: 'ExtractedField',
     ExtractionRun: 'ExtractionRun',
     FieldChange: 'FieldChange',
@@ -900,7 +919,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "session" | "passwordResetToken" | "template" | "templateColumn" | "batch" | "document" | "documentPage" | "extractedField" | "extractionRun" | "fieldChange" | "export"
+      modelProps: "user" | "session" | "passwordResetToken" | "template" | "templateColumn" | "batch" | "document" | "documentPage" | "documentRecord" | "extractedField" | "extractionRun" | "fieldChange" | "export"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1496,6 +1515,80 @@ export namespace Prisma {
           }
         }
       }
+      DocumentRecord: {
+        payload: Prisma.$DocumentRecordPayload<ExtArgs>
+        fields: Prisma.DocumentRecordFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.DocumentRecordFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.DocumentRecordFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload>
+          }
+          findFirst: {
+            args: Prisma.DocumentRecordFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.DocumentRecordFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload>
+          }
+          findMany: {
+            args: Prisma.DocumentRecordFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload>[]
+          }
+          create: {
+            args: Prisma.DocumentRecordCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload>
+          }
+          createMany: {
+            args: Prisma.DocumentRecordCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.DocumentRecordCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload>[]
+          }
+          delete: {
+            args: Prisma.DocumentRecordDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload>
+          }
+          update: {
+            args: Prisma.DocumentRecordUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload>
+          }
+          deleteMany: {
+            args: Prisma.DocumentRecordDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.DocumentRecordUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.DocumentRecordUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload>[]
+          }
+          upsert: {
+            args: Prisma.DocumentRecordUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DocumentRecordPayload>
+          }
+          aggregate: {
+            args: Prisma.DocumentRecordAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateDocumentRecord>
+          }
+          groupBy: {
+            args: Prisma.DocumentRecordGroupByArgs<ExtArgs>
+            result: $Utils.Optional<DocumentRecordGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.DocumentRecordCountArgs<ExtArgs>
+            result: $Utils.Optional<DocumentRecordCountAggregateOutputType> | number
+          }
+        }
+      }
       ExtractedField: {
         payload: Prisma.$ExtractedFieldPayload<ExtArgs>
         fields: Prisma.ExtractedFieldFieldRefs
@@ -1923,6 +2016,7 @@ export namespace Prisma {
     batch?: BatchOmit
     document?: DocumentOmit
     documentPage?: DocumentPageOmit
+    documentRecord?: DocumentRecordOmit
     extractedField?: ExtractedFieldOmit
     extractionRun?: ExtractionRunOmit
     fieldChange?: FieldChangeOmit
@@ -2164,14 +2258,14 @@ export namespace Prisma {
 
   export type DocumentCountOutputType = {
     pages: number
-    fields: number
+    records: number
     extraction_runs: number
     changes: number
   }
 
   export type DocumentCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     pages?: boolean | DocumentCountOutputTypeCountPagesArgs
-    fields?: boolean | DocumentCountOutputTypeCountFieldsArgs
+    records?: boolean | DocumentCountOutputTypeCountRecordsArgs
     extraction_runs?: boolean | DocumentCountOutputTypeCountExtraction_runsArgs
     changes?: boolean | DocumentCountOutputTypeCountChangesArgs
   }
@@ -2197,8 +2291,8 @@ export namespace Prisma {
   /**
    * DocumentCountOutputType without action
    */
-  export type DocumentCountOutputTypeCountFieldsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: ExtractedFieldWhereInput
+  export type DocumentCountOutputTypeCountRecordsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: DocumentRecordWhereInput
   }
 
   /**
@@ -2212,6 +2306,46 @@ export namespace Prisma {
    * DocumentCountOutputType without action
    */
   export type DocumentCountOutputTypeCountChangesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: FieldChangeWhereInput
+  }
+
+
+  /**
+   * Count Type DocumentRecordCountOutputType
+   */
+
+  export type DocumentRecordCountOutputType = {
+    fields: number
+    changes: number
+  }
+
+  export type DocumentRecordCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    fields?: boolean | DocumentRecordCountOutputTypeCountFieldsArgs
+    changes?: boolean | DocumentRecordCountOutputTypeCountChangesArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * DocumentRecordCountOutputType without action
+   */
+  export type DocumentRecordCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecordCountOutputType
+     */
+    select?: DocumentRecordCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * DocumentRecordCountOutputType without action
+   */
+  export type DocumentRecordCountOutputTypeCountFieldsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ExtractedFieldWhereInput
+  }
+
+  /**
+   * DocumentRecordCountOutputType without action
+   */
+  export type DocumentRecordCountOutputTypeCountChangesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: FieldChangeWhereInput
   }
 
@@ -9095,6 +9229,7 @@ export namespace Prisma {
     size_bytes: number | null
     page_count: number | null
     attempts: number | null
+    record_count: number | null
     error_count: number | null
     warning_count: number | null
     missing_count: number | null
@@ -9105,6 +9240,7 @@ export namespace Prisma {
     size_bytes: number | null
     page_count: number | null
     attempts: number | null
+    record_count: number | null
     error_count: number | null
     warning_count: number | null
     missing_count: number | null
@@ -9130,6 +9266,7 @@ export namespace Prisma {
     text_extracted_at: Date | null
     processed_at: Date | null
     approved_at: Date | null
+    record_count: number | null
     error_count: number | null
     warning_count: number | null
     missing_count: number | null
@@ -9158,6 +9295,7 @@ export namespace Prisma {
     text_extracted_at: Date | null
     processed_at: Date | null
     approved_at: Date | null
+    record_count: number | null
     error_count: number | null
     warning_count: number | null
     missing_count: number | null
@@ -9186,6 +9324,7 @@ export namespace Prisma {
     text_extracted_at: number
     processed_at: number
     approved_at: number
+    record_count: number
     issues: number
     error_count: number
     warning_count: number
@@ -9202,6 +9341,7 @@ export namespace Prisma {
     size_bytes?: true
     page_count?: true
     attempts?: true
+    record_count?: true
     error_count?: true
     warning_count?: true
     missing_count?: true
@@ -9212,6 +9352,7 @@ export namespace Prisma {
     size_bytes?: true
     page_count?: true
     attempts?: true
+    record_count?: true
     error_count?: true
     warning_count?: true
     missing_count?: true
@@ -9237,6 +9378,7 @@ export namespace Prisma {
     text_extracted_at?: true
     processed_at?: true
     approved_at?: true
+    record_count?: true
     error_count?: true
     warning_count?: true
     missing_count?: true
@@ -9265,6 +9407,7 @@ export namespace Prisma {
     text_extracted_at?: true
     processed_at?: true
     approved_at?: true
+    record_count?: true
     error_count?: true
     warning_count?: true
     missing_count?: true
@@ -9293,6 +9436,7 @@ export namespace Prisma {
     text_extracted_at?: true
     processed_at?: true
     approved_at?: true
+    record_count?: true
     issues?: true
     error_count?: true
     warning_count?: true
@@ -9409,6 +9553,7 @@ export namespace Prisma {
     text_extracted_at: Date | null
     processed_at: Date | null
     approved_at: Date | null
+    record_count: number
     issues: JsonValue
     error_count: number
     warning_count: number
@@ -9457,6 +9602,7 @@ export namespace Prisma {
     text_extracted_at?: boolean
     processed_at?: boolean
     approved_at?: boolean
+    record_count?: boolean
     issues?: boolean
     error_count?: boolean
     warning_count?: boolean
@@ -9468,7 +9614,7 @@ export namespace Prisma {
     batch?: boolean | BatchDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
     pages?: boolean | Document$pagesArgs<ExtArgs>
-    fields?: boolean | Document$fieldsArgs<ExtArgs>
+    records?: boolean | Document$recordsArgs<ExtArgs>
     extraction_runs?: boolean | Document$extraction_runsArgs<ExtArgs>
     changes?: boolean | Document$changesArgs<ExtArgs>
     _count?: boolean | DocumentCountOutputTypeDefaultArgs<ExtArgs>
@@ -9493,6 +9639,7 @@ export namespace Prisma {
     text_extracted_at?: boolean
     processed_at?: boolean
     approved_at?: boolean
+    record_count?: boolean
     issues?: boolean
     error_count?: boolean
     warning_count?: boolean
@@ -9524,6 +9671,7 @@ export namespace Prisma {
     text_extracted_at?: boolean
     processed_at?: boolean
     approved_at?: boolean
+    record_count?: boolean
     issues?: boolean
     error_count?: boolean
     warning_count?: boolean
@@ -9555,6 +9703,7 @@ export namespace Prisma {
     text_extracted_at?: boolean
     processed_at?: boolean
     approved_at?: boolean
+    record_count?: boolean
     issues?: boolean
     error_count?: boolean
     warning_count?: boolean
@@ -9565,12 +9714,12 @@ export namespace Prisma {
     updated_at?: boolean
   }
 
-  export type DocumentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "batch_id" | "user_id" | "file_name" | "mime_type" | "file_type" | "size_bytes" | "page_count" | "content_hash" | "status" | "attempts" | "last_error" | "needs_file" | "next_attempt_at" | "processing_started_at" | "text_extracted_at" | "processed_at" | "approved_at" | "issues" | "error_count" | "warning_count" | "missing_count" | "low_confidence_count" | "is_duplicate" | "created_at" | "updated_at", ExtArgs["result"]["document"]>
+  export type DocumentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "batch_id" | "user_id" | "file_name" | "mime_type" | "file_type" | "size_bytes" | "page_count" | "content_hash" | "status" | "attempts" | "last_error" | "needs_file" | "next_attempt_at" | "processing_started_at" | "text_extracted_at" | "processed_at" | "approved_at" | "record_count" | "issues" | "error_count" | "warning_count" | "missing_count" | "low_confidence_count" | "is_duplicate" | "created_at" | "updated_at", ExtArgs["result"]["document"]>
   export type DocumentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     batch?: boolean | BatchDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
     pages?: boolean | Document$pagesArgs<ExtArgs>
-    fields?: boolean | Document$fieldsArgs<ExtArgs>
+    records?: boolean | Document$recordsArgs<ExtArgs>
     extraction_runs?: boolean | Document$extraction_runsArgs<ExtArgs>
     changes?: boolean | Document$changesArgs<ExtArgs>
     _count?: boolean | DocumentCountOutputTypeDefaultArgs<ExtArgs>
@@ -9590,7 +9739,7 @@ export namespace Prisma {
       batch: Prisma.$BatchPayload<ExtArgs>
       user: Prisma.$UserPayload<ExtArgs>
       pages: Prisma.$DocumentPagePayload<ExtArgs>[]
-      fields: Prisma.$ExtractedFieldPayload<ExtArgs>[]
+      records: Prisma.$DocumentRecordPayload<ExtArgs>[]
       extraction_runs: Prisma.$ExtractionRunPayload<ExtArgs>[]
       changes: Prisma.$FieldChangePayload<ExtArgs>[]
     }
@@ -9613,6 +9762,10 @@ export namespace Prisma {
       text_extracted_at: Date | null
       processed_at: Date | null
       approved_at: Date | null
+      record_count: number
+      /**
+       * File-level issues only (e.g. the same file uploaded twice); record issues live on each record.
+       */
       issues: Prisma.JsonValue
       error_count: number
       warning_count: number
@@ -10018,7 +10171,7 @@ export namespace Prisma {
     batch<T extends BatchDefaultArgs<ExtArgs> = {}>(args?: Subset<T, BatchDefaultArgs<ExtArgs>>): Prisma__BatchClient<$Result.GetResult<Prisma.$BatchPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     pages<T extends Document$pagesArgs<ExtArgs> = {}>(args?: Subset<T, Document$pagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DocumentPagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-    fields<T extends Document$fieldsArgs<ExtArgs> = {}>(args?: Subset<T, Document$fieldsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ExtractedFieldPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    records<T extends Document$recordsArgs<ExtArgs> = {}>(args?: Subset<T, Document$recordsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     extraction_runs<T extends Document$extraction_runsArgs<ExtArgs> = {}>(args?: Subset<T, Document$extraction_runsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ExtractionRunPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     changes<T extends Document$changesArgs<ExtArgs> = {}>(args?: Subset<T, Document$changesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FieldChangePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
@@ -10068,6 +10221,7 @@ export namespace Prisma {
     readonly text_extracted_at: FieldRef<"Document", 'DateTime'>
     readonly processed_at: FieldRef<"Document", 'DateTime'>
     readonly approved_at: FieldRef<"Document", 'DateTime'>
+    readonly record_count: FieldRef<"Document", 'Int'>
     readonly issues: FieldRef<"Document", 'Json'>
     readonly error_count: FieldRef<"Document", 'Int'>
     readonly warning_count: FieldRef<"Document", 'Int'>
@@ -10501,27 +10655,27 @@ export namespace Prisma {
   }
 
   /**
-   * Document.fields
+   * Document.records
    */
-  export type Document$fieldsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+  export type Document$recordsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     /**
-     * Select specific fields to fetch from the ExtractedField
+     * Select specific fields to fetch from the DocumentRecord
      */
-    select?: ExtractedFieldSelect<ExtArgs> | null
+    select?: DocumentRecordSelect<ExtArgs> | null
     /**
-     * Omit specific fields from the ExtractedField
+     * Omit specific fields from the DocumentRecord
      */
-    omit?: ExtractedFieldOmit<ExtArgs> | null
+    omit?: DocumentRecordOmit<ExtArgs> | null
     /**
      * Choose, which related nodes to fetch as well
      */
-    include?: ExtractedFieldInclude<ExtArgs> | null
-    where?: ExtractedFieldWhereInput
-    orderBy?: ExtractedFieldOrderByWithRelationInput | ExtractedFieldOrderByWithRelationInput[]
-    cursor?: ExtractedFieldWhereUniqueInput
+    include?: DocumentRecordInclude<ExtArgs> | null
+    where?: DocumentRecordWhereInput
+    orderBy?: DocumentRecordOrderByWithRelationInput | DocumentRecordOrderByWithRelationInput[]
+    cursor?: DocumentRecordWhereUniqueInput
     take?: number
     skip?: number
-    distinct?: ExtractedFieldScalarFieldEnum | ExtractedFieldScalarFieldEnum[]
+    distinct?: DocumentRecordScalarFieldEnum | DocumentRecordScalarFieldEnum[]
   }
 
   /**
@@ -11689,6 +11843,1300 @@ export namespace Prisma {
 
 
   /**
+   * Model DocumentRecord
+   */
+
+  export type AggregateDocumentRecord = {
+    _count: DocumentRecordCountAggregateOutputType | null
+    _avg: DocumentRecordAvgAggregateOutputType | null
+    _sum: DocumentRecordSumAggregateOutputType | null
+    _min: DocumentRecordMinAggregateOutputType | null
+    _max: DocumentRecordMaxAggregateOutputType | null
+  }
+
+  export type DocumentRecordAvgAggregateOutputType = {
+    position: number | null
+    page_number: number | null
+    error_count: number | null
+    warning_count: number | null
+    missing_count: number | null
+    low_confidence_count: number | null
+  }
+
+  export type DocumentRecordSumAggregateOutputType = {
+    position: number | null
+    page_number: number | null
+    error_count: number | null
+    warning_count: number | null
+    missing_count: number | null
+    low_confidence_count: number | null
+  }
+
+  export type DocumentRecordMinAggregateOutputType = {
+    id: string | null
+    document_id: string | null
+    batch_id: string | null
+    position: number | null
+    label: string | null
+    page_number: number | null
+    error_count: number | null
+    warning_count: number | null
+    missing_count: number | null
+    low_confidence_count: number | null
+    is_duplicate: boolean | null
+    created_at: Date | null
+    updated_at: Date | null
+  }
+
+  export type DocumentRecordMaxAggregateOutputType = {
+    id: string | null
+    document_id: string | null
+    batch_id: string | null
+    position: number | null
+    label: string | null
+    page_number: number | null
+    error_count: number | null
+    warning_count: number | null
+    missing_count: number | null
+    low_confidence_count: number | null
+    is_duplicate: boolean | null
+    created_at: Date | null
+    updated_at: Date | null
+  }
+
+  export type DocumentRecordCountAggregateOutputType = {
+    id: number
+    document_id: number
+    batch_id: number
+    position: number
+    label: number
+    page_number: number
+    issues: number
+    error_count: number
+    warning_count: number
+    missing_count: number
+    low_confidence_count: number
+    is_duplicate: number
+    created_at: number
+    updated_at: number
+    _all: number
+  }
+
+
+  export type DocumentRecordAvgAggregateInputType = {
+    position?: true
+    page_number?: true
+    error_count?: true
+    warning_count?: true
+    missing_count?: true
+    low_confidence_count?: true
+  }
+
+  export type DocumentRecordSumAggregateInputType = {
+    position?: true
+    page_number?: true
+    error_count?: true
+    warning_count?: true
+    missing_count?: true
+    low_confidence_count?: true
+  }
+
+  export type DocumentRecordMinAggregateInputType = {
+    id?: true
+    document_id?: true
+    batch_id?: true
+    position?: true
+    label?: true
+    page_number?: true
+    error_count?: true
+    warning_count?: true
+    missing_count?: true
+    low_confidence_count?: true
+    is_duplicate?: true
+    created_at?: true
+    updated_at?: true
+  }
+
+  export type DocumentRecordMaxAggregateInputType = {
+    id?: true
+    document_id?: true
+    batch_id?: true
+    position?: true
+    label?: true
+    page_number?: true
+    error_count?: true
+    warning_count?: true
+    missing_count?: true
+    low_confidence_count?: true
+    is_duplicate?: true
+    created_at?: true
+    updated_at?: true
+  }
+
+  export type DocumentRecordCountAggregateInputType = {
+    id?: true
+    document_id?: true
+    batch_id?: true
+    position?: true
+    label?: true
+    page_number?: true
+    issues?: true
+    error_count?: true
+    warning_count?: true
+    missing_count?: true
+    low_confidence_count?: true
+    is_duplicate?: true
+    created_at?: true
+    updated_at?: true
+    _all?: true
+  }
+
+  export type DocumentRecordAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which DocumentRecord to aggregate.
+     */
+    where?: DocumentRecordWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of DocumentRecords to fetch.
+     */
+    orderBy?: DocumentRecordOrderByWithRelationInput | DocumentRecordOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: DocumentRecordWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` DocumentRecords from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` DocumentRecords.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned DocumentRecords
+    **/
+    _count?: true | DocumentRecordCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: DocumentRecordAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: DocumentRecordSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: DocumentRecordMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: DocumentRecordMaxAggregateInputType
+  }
+
+  export type GetDocumentRecordAggregateType<T extends DocumentRecordAggregateArgs> = {
+        [P in keyof T & keyof AggregateDocumentRecord]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateDocumentRecord[P]>
+      : GetScalarType<T[P], AggregateDocumentRecord[P]>
+  }
+
+
+
+
+  export type DocumentRecordGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: DocumentRecordWhereInput
+    orderBy?: DocumentRecordOrderByWithAggregationInput | DocumentRecordOrderByWithAggregationInput[]
+    by: DocumentRecordScalarFieldEnum[] | DocumentRecordScalarFieldEnum
+    having?: DocumentRecordScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: DocumentRecordCountAggregateInputType | true
+    _avg?: DocumentRecordAvgAggregateInputType
+    _sum?: DocumentRecordSumAggregateInputType
+    _min?: DocumentRecordMinAggregateInputType
+    _max?: DocumentRecordMaxAggregateInputType
+  }
+
+  export type DocumentRecordGroupByOutputType = {
+    id: string
+    document_id: string
+    batch_id: string
+    position: number
+    label: string
+    page_number: number | null
+    issues: JsonValue
+    error_count: number
+    warning_count: number
+    missing_count: number
+    low_confidence_count: number
+    is_duplicate: boolean
+    created_at: Date
+    updated_at: Date
+    _count: DocumentRecordCountAggregateOutputType | null
+    _avg: DocumentRecordAvgAggregateOutputType | null
+    _sum: DocumentRecordSumAggregateOutputType | null
+    _min: DocumentRecordMinAggregateOutputType | null
+    _max: DocumentRecordMaxAggregateOutputType | null
+  }
+
+  type GetDocumentRecordGroupByPayload<T extends DocumentRecordGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<DocumentRecordGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof DocumentRecordGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], DocumentRecordGroupByOutputType[P]>
+            : GetScalarType<T[P], DocumentRecordGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type DocumentRecordSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    document_id?: boolean
+    batch_id?: boolean
+    position?: boolean
+    label?: boolean
+    page_number?: boolean
+    issues?: boolean
+    error_count?: boolean
+    warning_count?: boolean
+    missing_count?: boolean
+    low_confidence_count?: boolean
+    is_duplicate?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+    document?: boolean | DocumentDefaultArgs<ExtArgs>
+    fields?: boolean | DocumentRecord$fieldsArgs<ExtArgs>
+    changes?: boolean | DocumentRecord$changesArgs<ExtArgs>
+    _count?: boolean | DocumentRecordCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["documentRecord"]>
+
+  export type DocumentRecordSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    document_id?: boolean
+    batch_id?: boolean
+    position?: boolean
+    label?: boolean
+    page_number?: boolean
+    issues?: boolean
+    error_count?: boolean
+    warning_count?: boolean
+    missing_count?: boolean
+    low_confidence_count?: boolean
+    is_duplicate?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+    document?: boolean | DocumentDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["documentRecord"]>
+
+  export type DocumentRecordSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    document_id?: boolean
+    batch_id?: boolean
+    position?: boolean
+    label?: boolean
+    page_number?: boolean
+    issues?: boolean
+    error_count?: boolean
+    warning_count?: boolean
+    missing_count?: boolean
+    low_confidence_count?: boolean
+    is_duplicate?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+    document?: boolean | DocumentDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["documentRecord"]>
+
+  export type DocumentRecordSelectScalar = {
+    id?: boolean
+    document_id?: boolean
+    batch_id?: boolean
+    position?: boolean
+    label?: boolean
+    page_number?: boolean
+    issues?: boolean
+    error_count?: boolean
+    warning_count?: boolean
+    missing_count?: boolean
+    low_confidence_count?: boolean
+    is_duplicate?: boolean
+    created_at?: boolean
+    updated_at?: boolean
+  }
+
+  export type DocumentRecordOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "document_id" | "batch_id" | "position" | "label" | "page_number" | "issues" | "error_count" | "warning_count" | "missing_count" | "low_confidence_count" | "is_duplicate" | "created_at" | "updated_at", ExtArgs["result"]["documentRecord"]>
+  export type DocumentRecordInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    document?: boolean | DocumentDefaultArgs<ExtArgs>
+    fields?: boolean | DocumentRecord$fieldsArgs<ExtArgs>
+    changes?: boolean | DocumentRecord$changesArgs<ExtArgs>
+    _count?: boolean | DocumentRecordCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type DocumentRecordIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    document?: boolean | DocumentDefaultArgs<ExtArgs>
+  }
+  export type DocumentRecordIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    document?: boolean | DocumentDefaultArgs<ExtArgs>
+  }
+
+  export type $DocumentRecordPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "DocumentRecord"
+    objects: {
+      document: Prisma.$DocumentPayload<ExtArgs>
+      fields: Prisma.$ExtractedFieldPayload<ExtArgs>[]
+      changes: Prisma.$FieldChangePayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      document_id: string
+      batch_id: string
+      position: number
+      /**
+       * Where it came from, for people: "Row 5", "Sheet2 · row 3", "Invoice 2".
+       */
+      label: string
+      /**
+       * First page it was found on, so the original can be opened at the right place.
+       */
+      page_number: number | null
+      issues: Prisma.JsonValue
+      error_count: number
+      warning_count: number
+      missing_count: number
+      low_confidence_count: number
+      is_duplicate: boolean
+      created_at: Date
+      updated_at: Date
+    }, ExtArgs["result"]["documentRecord"]>
+    composites: {}
+  }
+
+  type DocumentRecordGetPayload<S extends boolean | null | undefined | DocumentRecordDefaultArgs> = $Result.GetResult<Prisma.$DocumentRecordPayload, S>
+
+  type DocumentRecordCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<DocumentRecordFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: DocumentRecordCountAggregateInputType | true
+    }
+
+  export interface DocumentRecordDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['DocumentRecord'], meta: { name: 'DocumentRecord' } }
+    /**
+     * Find zero or one DocumentRecord that matches the filter.
+     * @param {DocumentRecordFindUniqueArgs} args - Arguments to find a DocumentRecord
+     * @example
+     * // Get one DocumentRecord
+     * const documentRecord = await prisma.documentRecord.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends DocumentRecordFindUniqueArgs>(args: SelectSubset<T, DocumentRecordFindUniqueArgs<ExtArgs>>): Prisma__DocumentRecordClient<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one DocumentRecord that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {DocumentRecordFindUniqueOrThrowArgs} args - Arguments to find a DocumentRecord
+     * @example
+     * // Get one DocumentRecord
+     * const documentRecord = await prisma.documentRecord.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends DocumentRecordFindUniqueOrThrowArgs>(args: SelectSubset<T, DocumentRecordFindUniqueOrThrowArgs<ExtArgs>>): Prisma__DocumentRecordClient<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first DocumentRecord that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DocumentRecordFindFirstArgs} args - Arguments to find a DocumentRecord
+     * @example
+     * // Get one DocumentRecord
+     * const documentRecord = await prisma.documentRecord.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends DocumentRecordFindFirstArgs>(args?: SelectSubset<T, DocumentRecordFindFirstArgs<ExtArgs>>): Prisma__DocumentRecordClient<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first DocumentRecord that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DocumentRecordFindFirstOrThrowArgs} args - Arguments to find a DocumentRecord
+     * @example
+     * // Get one DocumentRecord
+     * const documentRecord = await prisma.documentRecord.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends DocumentRecordFindFirstOrThrowArgs>(args?: SelectSubset<T, DocumentRecordFindFirstOrThrowArgs<ExtArgs>>): Prisma__DocumentRecordClient<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more DocumentRecords that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DocumentRecordFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all DocumentRecords
+     * const documentRecords = await prisma.documentRecord.findMany()
+     * 
+     * // Get first 10 DocumentRecords
+     * const documentRecords = await prisma.documentRecord.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const documentRecordWithIdOnly = await prisma.documentRecord.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends DocumentRecordFindManyArgs>(args?: SelectSubset<T, DocumentRecordFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a DocumentRecord.
+     * @param {DocumentRecordCreateArgs} args - Arguments to create a DocumentRecord.
+     * @example
+     * // Create one DocumentRecord
+     * const DocumentRecord = await prisma.documentRecord.create({
+     *   data: {
+     *     // ... data to create a DocumentRecord
+     *   }
+     * })
+     * 
+     */
+    create<T extends DocumentRecordCreateArgs>(args: SelectSubset<T, DocumentRecordCreateArgs<ExtArgs>>): Prisma__DocumentRecordClient<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many DocumentRecords.
+     * @param {DocumentRecordCreateManyArgs} args - Arguments to create many DocumentRecords.
+     * @example
+     * // Create many DocumentRecords
+     * const documentRecord = await prisma.documentRecord.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends DocumentRecordCreateManyArgs>(args?: SelectSubset<T, DocumentRecordCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many DocumentRecords and returns the data saved in the database.
+     * @param {DocumentRecordCreateManyAndReturnArgs} args - Arguments to create many DocumentRecords.
+     * @example
+     * // Create many DocumentRecords
+     * const documentRecord = await prisma.documentRecord.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many DocumentRecords and only return the `id`
+     * const documentRecordWithIdOnly = await prisma.documentRecord.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends DocumentRecordCreateManyAndReturnArgs>(args?: SelectSubset<T, DocumentRecordCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a DocumentRecord.
+     * @param {DocumentRecordDeleteArgs} args - Arguments to delete one DocumentRecord.
+     * @example
+     * // Delete one DocumentRecord
+     * const DocumentRecord = await prisma.documentRecord.delete({
+     *   where: {
+     *     // ... filter to delete one DocumentRecord
+     *   }
+     * })
+     * 
+     */
+    delete<T extends DocumentRecordDeleteArgs>(args: SelectSubset<T, DocumentRecordDeleteArgs<ExtArgs>>): Prisma__DocumentRecordClient<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one DocumentRecord.
+     * @param {DocumentRecordUpdateArgs} args - Arguments to update one DocumentRecord.
+     * @example
+     * // Update one DocumentRecord
+     * const documentRecord = await prisma.documentRecord.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends DocumentRecordUpdateArgs>(args: SelectSubset<T, DocumentRecordUpdateArgs<ExtArgs>>): Prisma__DocumentRecordClient<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more DocumentRecords.
+     * @param {DocumentRecordDeleteManyArgs} args - Arguments to filter DocumentRecords to delete.
+     * @example
+     * // Delete a few DocumentRecords
+     * const { count } = await prisma.documentRecord.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends DocumentRecordDeleteManyArgs>(args?: SelectSubset<T, DocumentRecordDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more DocumentRecords.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DocumentRecordUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many DocumentRecords
+     * const documentRecord = await prisma.documentRecord.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends DocumentRecordUpdateManyArgs>(args: SelectSubset<T, DocumentRecordUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more DocumentRecords and returns the data updated in the database.
+     * @param {DocumentRecordUpdateManyAndReturnArgs} args - Arguments to update many DocumentRecords.
+     * @example
+     * // Update many DocumentRecords
+     * const documentRecord = await prisma.documentRecord.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more DocumentRecords and only return the `id`
+     * const documentRecordWithIdOnly = await prisma.documentRecord.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends DocumentRecordUpdateManyAndReturnArgs>(args: SelectSubset<T, DocumentRecordUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one DocumentRecord.
+     * @param {DocumentRecordUpsertArgs} args - Arguments to update or create a DocumentRecord.
+     * @example
+     * // Update or create a DocumentRecord
+     * const documentRecord = await prisma.documentRecord.upsert({
+     *   create: {
+     *     // ... data to create a DocumentRecord
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the DocumentRecord we want to update
+     *   }
+     * })
+     */
+    upsert<T extends DocumentRecordUpsertArgs>(args: SelectSubset<T, DocumentRecordUpsertArgs<ExtArgs>>): Prisma__DocumentRecordClient<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of DocumentRecords.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DocumentRecordCountArgs} args - Arguments to filter DocumentRecords to count.
+     * @example
+     * // Count the number of DocumentRecords
+     * const count = await prisma.documentRecord.count({
+     *   where: {
+     *     // ... the filter for the DocumentRecords we want to count
+     *   }
+     * })
+    **/
+    count<T extends DocumentRecordCountArgs>(
+      args?: Subset<T, DocumentRecordCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], DocumentRecordCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a DocumentRecord.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DocumentRecordAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends DocumentRecordAggregateArgs>(args: Subset<T, DocumentRecordAggregateArgs>): Prisma.PrismaPromise<GetDocumentRecordAggregateType<T>>
+
+    /**
+     * Group by DocumentRecord.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DocumentRecordGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends DocumentRecordGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: DocumentRecordGroupByArgs['orderBy'] }
+        : { orderBy?: DocumentRecordGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, DocumentRecordGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetDocumentRecordGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the DocumentRecord model
+   */
+  readonly fields: DocumentRecordFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for DocumentRecord.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__DocumentRecordClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    document<T extends DocumentDefaultArgs<ExtArgs> = {}>(args?: Subset<T, DocumentDefaultArgs<ExtArgs>>): Prisma__DocumentClient<$Result.GetResult<Prisma.$DocumentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    fields<T extends DocumentRecord$fieldsArgs<ExtArgs> = {}>(args?: Subset<T, DocumentRecord$fieldsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ExtractedFieldPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    changes<T extends DocumentRecord$changesArgs<ExtArgs> = {}>(args?: Subset<T, DocumentRecord$changesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FieldChangePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the DocumentRecord model
+   */
+  interface DocumentRecordFieldRefs {
+    readonly id: FieldRef<"DocumentRecord", 'String'>
+    readonly document_id: FieldRef<"DocumentRecord", 'String'>
+    readonly batch_id: FieldRef<"DocumentRecord", 'String'>
+    readonly position: FieldRef<"DocumentRecord", 'Int'>
+    readonly label: FieldRef<"DocumentRecord", 'String'>
+    readonly page_number: FieldRef<"DocumentRecord", 'Int'>
+    readonly issues: FieldRef<"DocumentRecord", 'Json'>
+    readonly error_count: FieldRef<"DocumentRecord", 'Int'>
+    readonly warning_count: FieldRef<"DocumentRecord", 'Int'>
+    readonly missing_count: FieldRef<"DocumentRecord", 'Int'>
+    readonly low_confidence_count: FieldRef<"DocumentRecord", 'Int'>
+    readonly is_duplicate: FieldRef<"DocumentRecord", 'Boolean'>
+    readonly created_at: FieldRef<"DocumentRecord", 'DateTime'>
+    readonly updated_at: FieldRef<"DocumentRecord", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * DocumentRecord findUnique
+   */
+  export type DocumentRecordFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+    /**
+     * Filter, which DocumentRecord to fetch.
+     */
+    where: DocumentRecordWhereUniqueInput
+  }
+
+  /**
+   * DocumentRecord findUniqueOrThrow
+   */
+  export type DocumentRecordFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+    /**
+     * Filter, which DocumentRecord to fetch.
+     */
+    where: DocumentRecordWhereUniqueInput
+  }
+
+  /**
+   * DocumentRecord findFirst
+   */
+  export type DocumentRecordFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+    /**
+     * Filter, which DocumentRecord to fetch.
+     */
+    where?: DocumentRecordWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of DocumentRecords to fetch.
+     */
+    orderBy?: DocumentRecordOrderByWithRelationInput | DocumentRecordOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for DocumentRecords.
+     */
+    cursor?: DocumentRecordWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` DocumentRecords from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` DocumentRecords.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of DocumentRecords.
+     */
+    distinct?: DocumentRecordScalarFieldEnum | DocumentRecordScalarFieldEnum[]
+  }
+
+  /**
+   * DocumentRecord findFirstOrThrow
+   */
+  export type DocumentRecordFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+    /**
+     * Filter, which DocumentRecord to fetch.
+     */
+    where?: DocumentRecordWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of DocumentRecords to fetch.
+     */
+    orderBy?: DocumentRecordOrderByWithRelationInput | DocumentRecordOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for DocumentRecords.
+     */
+    cursor?: DocumentRecordWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` DocumentRecords from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` DocumentRecords.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of DocumentRecords.
+     */
+    distinct?: DocumentRecordScalarFieldEnum | DocumentRecordScalarFieldEnum[]
+  }
+
+  /**
+   * DocumentRecord findMany
+   */
+  export type DocumentRecordFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+    /**
+     * Filter, which DocumentRecords to fetch.
+     */
+    where?: DocumentRecordWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of DocumentRecords to fetch.
+     */
+    orderBy?: DocumentRecordOrderByWithRelationInput | DocumentRecordOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing DocumentRecords.
+     */
+    cursor?: DocumentRecordWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` DocumentRecords from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` DocumentRecords.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of DocumentRecords.
+     */
+    distinct?: DocumentRecordScalarFieldEnum | DocumentRecordScalarFieldEnum[]
+  }
+
+  /**
+   * DocumentRecord create
+   */
+  export type DocumentRecordCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+    /**
+     * The data needed to create a DocumentRecord.
+     */
+    data: XOR<DocumentRecordCreateInput, DocumentRecordUncheckedCreateInput>
+  }
+
+  /**
+   * DocumentRecord createMany
+   */
+  export type DocumentRecordCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many DocumentRecords.
+     */
+    data: DocumentRecordCreateManyInput | DocumentRecordCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * DocumentRecord createManyAndReturn
+   */
+  export type DocumentRecordCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * The data used to create many DocumentRecords.
+     */
+    data: DocumentRecordCreateManyInput | DocumentRecordCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * DocumentRecord update
+   */
+  export type DocumentRecordUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+    /**
+     * The data needed to update a DocumentRecord.
+     */
+    data: XOR<DocumentRecordUpdateInput, DocumentRecordUncheckedUpdateInput>
+    /**
+     * Choose, which DocumentRecord to update.
+     */
+    where: DocumentRecordWhereUniqueInput
+  }
+
+  /**
+   * DocumentRecord updateMany
+   */
+  export type DocumentRecordUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update DocumentRecords.
+     */
+    data: XOR<DocumentRecordUpdateManyMutationInput, DocumentRecordUncheckedUpdateManyInput>
+    /**
+     * Filter which DocumentRecords to update
+     */
+    where?: DocumentRecordWhereInput
+    /**
+     * Limit how many DocumentRecords to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * DocumentRecord updateManyAndReturn
+   */
+  export type DocumentRecordUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * The data used to update DocumentRecords.
+     */
+    data: XOR<DocumentRecordUpdateManyMutationInput, DocumentRecordUncheckedUpdateManyInput>
+    /**
+     * Filter which DocumentRecords to update
+     */
+    where?: DocumentRecordWhereInput
+    /**
+     * Limit how many DocumentRecords to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * DocumentRecord upsert
+   */
+  export type DocumentRecordUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+    /**
+     * The filter to search for the DocumentRecord to update in case it exists.
+     */
+    where: DocumentRecordWhereUniqueInput
+    /**
+     * In case the DocumentRecord found by the `where` argument doesn't exist, create a new DocumentRecord with this data.
+     */
+    create: XOR<DocumentRecordCreateInput, DocumentRecordUncheckedCreateInput>
+    /**
+     * In case the DocumentRecord was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<DocumentRecordUpdateInput, DocumentRecordUncheckedUpdateInput>
+  }
+
+  /**
+   * DocumentRecord delete
+   */
+  export type DocumentRecordDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+    /**
+     * Filter which DocumentRecord to delete.
+     */
+    where: DocumentRecordWhereUniqueInput
+  }
+
+  /**
+   * DocumentRecord deleteMany
+   */
+  export type DocumentRecordDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which DocumentRecords to delete
+     */
+    where?: DocumentRecordWhereInput
+    /**
+     * Limit how many DocumentRecords to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * DocumentRecord.fields
+   */
+  export type DocumentRecord$fieldsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ExtractedField
+     */
+    select?: ExtractedFieldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ExtractedField
+     */
+    omit?: ExtractedFieldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ExtractedFieldInclude<ExtArgs> | null
+    where?: ExtractedFieldWhereInput
+    orderBy?: ExtractedFieldOrderByWithRelationInput | ExtractedFieldOrderByWithRelationInput[]
+    cursor?: ExtractedFieldWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ExtractedFieldScalarFieldEnum | ExtractedFieldScalarFieldEnum[]
+  }
+
+  /**
+   * DocumentRecord.changes
+   */
+  export type DocumentRecord$changesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FieldChange
+     */
+    select?: FieldChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FieldChange
+     */
+    omit?: FieldChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: FieldChangeInclude<ExtArgs> | null
+    where?: FieldChangeWhereInput
+    orderBy?: FieldChangeOrderByWithRelationInput | FieldChangeOrderByWithRelationInput[]
+    cursor?: FieldChangeWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: FieldChangeScalarFieldEnum | FieldChangeScalarFieldEnum[]
+  }
+
+  /**
+   * DocumentRecord without action
+   */
+  export type DocumentRecordDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model ExtractedField
    */
 
@@ -11712,7 +13160,7 @@ export namespace Prisma {
 
   export type ExtractedFieldMinAggregateOutputType = {
     id: string | null
-    document_id: string | null
+    record_id: string | null
     column_key: string | null
     ai_value: string | null
     value: string | null
@@ -11727,7 +13175,7 @@ export namespace Prisma {
 
   export type ExtractedFieldMaxAggregateOutputType = {
     id: string | null
-    document_id: string | null
+    record_id: string | null
     column_key: string | null
     ai_value: string | null
     value: string | null
@@ -11742,7 +13190,7 @@ export namespace Prisma {
 
   export type ExtractedFieldCountAggregateOutputType = {
     id: number
-    document_id: number
+    record_id: number
     column_key: number
     ai_value: number
     value: number
@@ -11769,7 +13217,7 @@ export namespace Prisma {
 
   export type ExtractedFieldMinAggregateInputType = {
     id?: true
-    document_id?: true
+    record_id?: true
     column_key?: true
     ai_value?: true
     value?: true
@@ -11784,7 +13232,7 @@ export namespace Prisma {
 
   export type ExtractedFieldMaxAggregateInputType = {
     id?: true
-    document_id?: true
+    record_id?: true
     column_key?: true
     ai_value?: true
     value?: true
@@ -11799,7 +13247,7 @@ export namespace Prisma {
 
   export type ExtractedFieldCountAggregateInputType = {
     id?: true
-    document_id?: true
+    record_id?: true
     column_key?: true
     ai_value?: true
     value?: true
@@ -11901,7 +13349,7 @@ export namespace Prisma {
 
   export type ExtractedFieldGroupByOutputType = {
     id: string
-    document_id: string
+    record_id: string
     column_key: string
     ai_value: string | null
     value: string | null
@@ -11935,7 +13383,7 @@ export namespace Prisma {
 
   export type ExtractedFieldSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    document_id?: boolean
+    record_id?: boolean
     column_key?: boolean
     ai_value?: boolean
     value?: boolean
@@ -11946,12 +13394,12 @@ export namespace Prisma {
     is_edited?: boolean
     created_at?: boolean
     updated_at?: boolean
-    document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | DocumentRecordDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["extractedField"]>
 
   export type ExtractedFieldSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    document_id?: boolean
+    record_id?: boolean
     column_key?: boolean
     ai_value?: boolean
     value?: boolean
@@ -11962,12 +13410,12 @@ export namespace Prisma {
     is_edited?: boolean
     created_at?: boolean
     updated_at?: boolean
-    document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | DocumentRecordDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["extractedField"]>
 
   export type ExtractedFieldSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    document_id?: boolean
+    record_id?: boolean
     column_key?: boolean
     ai_value?: boolean
     value?: boolean
@@ -11978,12 +13426,12 @@ export namespace Prisma {
     is_edited?: boolean
     created_at?: boolean
     updated_at?: boolean
-    document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | DocumentRecordDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["extractedField"]>
 
   export type ExtractedFieldSelectScalar = {
     id?: boolean
-    document_id?: boolean
+    record_id?: boolean
     column_key?: boolean
     ai_value?: boolean
     value?: boolean
@@ -11996,25 +13444,25 @@ export namespace Prisma {
     updated_at?: boolean
   }
 
-  export type ExtractedFieldOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "document_id" | "column_key" | "ai_value" | "value" | "confidence" | "page_number" | "source_label" | "mapping_uncertain" | "is_edited" | "created_at" | "updated_at", ExtArgs["result"]["extractedField"]>
+  export type ExtractedFieldOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "record_id" | "column_key" | "ai_value" | "value" | "confidence" | "page_number" | "source_label" | "mapping_uncertain" | "is_edited" | "created_at" | "updated_at", ExtArgs["result"]["extractedField"]>
   export type ExtractedFieldInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | DocumentRecordDefaultArgs<ExtArgs>
   }
   export type ExtractedFieldIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | DocumentRecordDefaultArgs<ExtArgs>
   }
   export type ExtractedFieldIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | DocumentRecordDefaultArgs<ExtArgs>
   }
 
   export type $ExtractedFieldPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "ExtractedField"
     objects: {
-      document: Prisma.$DocumentPayload<ExtArgs>
+      record: Prisma.$DocumentRecordPayload<ExtArgs>
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
-      document_id: string
+      record_id: string
       column_key: string
       ai_value: string | null
       value: string | null
@@ -12419,7 +13867,7 @@ export namespace Prisma {
    */
   export interface Prisma__ExtractedFieldClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
-    document<T extends DocumentDefaultArgs<ExtArgs> = {}>(args?: Subset<T, DocumentDefaultArgs<ExtArgs>>): Prisma__DocumentClient<$Result.GetResult<Prisma.$DocumentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    record<T extends DocumentRecordDefaultArgs<ExtArgs> = {}>(args?: Subset<T, DocumentRecordDefaultArgs<ExtArgs>>): Prisma__DocumentRecordClient<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -12450,7 +13898,7 @@ export namespace Prisma {
    */
   interface ExtractedFieldFieldRefs {
     readonly id: FieldRef<"ExtractedField", 'String'>
-    readonly document_id: FieldRef<"ExtractedField", 'String'>
+    readonly record_id: FieldRef<"ExtractedField", 'String'>
     readonly column_key: FieldRef<"ExtractedField", 'String'>
     readonly ai_value: FieldRef<"ExtractedField", 'String'>
     readonly value: FieldRef<"ExtractedField", 'String'>
@@ -14031,13 +15479,25 @@ export namespace Prisma {
 
   export type AggregateFieldChange = {
     _count: FieldChangeCountAggregateOutputType | null
+    _avg: FieldChangeAvgAggregateOutputType | null
+    _sum: FieldChangeSumAggregateOutputType | null
     _min: FieldChangeMinAggregateOutputType | null
     _max: FieldChangeMaxAggregateOutputType | null
+  }
+
+  export type FieldChangeAvgAggregateOutputType = {
+    record_position: number | null
+  }
+
+  export type FieldChangeSumAggregateOutputType = {
+    record_position: number | null
   }
 
   export type FieldChangeMinAggregateOutputType = {
     id: string | null
     document_id: string | null
+    record_id: string | null
+    record_position: number | null
     batch_id: string | null
     user_id: string | null
     column_key: string | null
@@ -14051,6 +15511,8 @@ export namespace Prisma {
   export type FieldChangeMaxAggregateOutputType = {
     id: string | null
     document_id: string | null
+    record_id: string | null
+    record_position: number | null
     batch_id: string | null
     user_id: string | null
     column_key: string | null
@@ -14064,6 +15526,8 @@ export namespace Prisma {
   export type FieldChangeCountAggregateOutputType = {
     id: number
     document_id: number
+    record_id: number
+    record_position: number
     batch_id: number
     user_id: number
     column_key: number
@@ -14076,9 +15540,19 @@ export namespace Prisma {
   }
 
 
+  export type FieldChangeAvgAggregateInputType = {
+    record_position?: true
+  }
+
+  export type FieldChangeSumAggregateInputType = {
+    record_position?: true
+  }
+
   export type FieldChangeMinAggregateInputType = {
     id?: true
     document_id?: true
+    record_id?: true
+    record_position?: true
     batch_id?: true
     user_id?: true
     column_key?: true
@@ -14092,6 +15566,8 @@ export namespace Prisma {
   export type FieldChangeMaxAggregateInputType = {
     id?: true
     document_id?: true
+    record_id?: true
+    record_position?: true
     batch_id?: true
     user_id?: true
     column_key?: true
@@ -14105,6 +15581,8 @@ export namespace Prisma {
   export type FieldChangeCountAggregateInputType = {
     id?: true
     document_id?: true
+    record_id?: true
+    record_position?: true
     batch_id?: true
     user_id?: true
     column_key?: true
@@ -14154,6 +15632,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: FieldChangeAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: FieldChangeSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: FieldChangeMinAggregateInputType
@@ -14184,6 +15674,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: FieldChangeCountAggregateInputType | true
+    _avg?: FieldChangeAvgAggregateInputType
+    _sum?: FieldChangeSumAggregateInputType
     _min?: FieldChangeMinAggregateInputType
     _max?: FieldChangeMaxAggregateInputType
   }
@@ -14191,6 +15683,8 @@ export namespace Prisma {
   export type FieldChangeGroupByOutputType = {
     id: string
     document_id: string
+    record_id: string | null
+    record_position: number | null
     batch_id: string
     user_id: string | null
     column_key: string
@@ -14200,6 +15694,8 @@ export namespace Prisma {
     source: $Enums.FieldChangeSource
     created_at: Date
     _count: FieldChangeCountAggregateOutputType | null
+    _avg: FieldChangeAvgAggregateOutputType | null
+    _sum: FieldChangeSumAggregateOutputType | null
     _min: FieldChangeMinAggregateOutputType | null
     _max: FieldChangeMaxAggregateOutputType | null
   }
@@ -14221,6 +15717,8 @@ export namespace Prisma {
   export type FieldChangeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     document_id?: boolean
+    record_id?: boolean
+    record_position?: boolean
     batch_id?: boolean
     user_id?: boolean
     column_key?: boolean
@@ -14230,11 +15728,14 @@ export namespace Prisma {
     source?: boolean
     created_at?: boolean
     document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | FieldChange$recordArgs<ExtArgs>
   }, ExtArgs["result"]["fieldChange"]>
 
   export type FieldChangeSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     document_id?: boolean
+    record_id?: boolean
+    record_position?: boolean
     batch_id?: boolean
     user_id?: boolean
     column_key?: boolean
@@ -14244,11 +15745,14 @@ export namespace Prisma {
     source?: boolean
     created_at?: boolean
     document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | FieldChange$recordArgs<ExtArgs>
   }, ExtArgs["result"]["fieldChange"]>
 
   export type FieldChangeSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     document_id?: boolean
+    record_id?: boolean
+    record_position?: boolean
     batch_id?: boolean
     user_id?: boolean
     column_key?: boolean
@@ -14258,11 +15762,14 @@ export namespace Prisma {
     source?: boolean
     created_at?: boolean
     document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | FieldChange$recordArgs<ExtArgs>
   }, ExtArgs["result"]["fieldChange"]>
 
   export type FieldChangeSelectScalar = {
     id?: boolean
     document_id?: boolean
+    record_id?: boolean
+    record_position?: boolean
     batch_id?: boolean
     user_id?: boolean
     column_key?: boolean
@@ -14273,25 +15780,37 @@ export namespace Prisma {
     created_at?: boolean
   }
 
-  export type FieldChangeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "document_id" | "batch_id" | "user_id" | "column_key" | "column_name" | "old_value" | "new_value" | "source" | "created_at", ExtArgs["result"]["fieldChange"]>
+  export type FieldChangeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "document_id" | "record_id" | "record_position" | "batch_id" | "user_id" | "column_key" | "column_name" | "old_value" | "new_value" | "source" | "created_at", ExtArgs["result"]["fieldChange"]>
   export type FieldChangeInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | FieldChange$recordArgs<ExtArgs>
   }
   export type FieldChangeIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | FieldChange$recordArgs<ExtArgs>
   }
   export type FieldChangeIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     document?: boolean | DocumentDefaultArgs<ExtArgs>
+    record?: boolean | FieldChange$recordArgs<ExtArgs>
   }
 
   export type $FieldChangePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "FieldChange"
     objects: {
       document: Prisma.$DocumentPayload<ExtArgs>
+      record: Prisma.$DocumentRecordPayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       document_id: string
+      /**
+       * Kept (as null) when the record is later removed, so the history of the file stays complete.
+       */
+      record_id: string | null
+      /**
+       * The record's position at the time of the change ("row 3"), still readable after it is removed.
+       */
+      record_position: number | null
       batch_id: string
       user_id: string | null
       column_key: string
@@ -14695,6 +16214,7 @@ export namespace Prisma {
   export interface Prisma__FieldChangeClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     document<T extends DocumentDefaultArgs<ExtArgs> = {}>(args?: Subset<T, DocumentDefaultArgs<ExtArgs>>): Prisma__DocumentClient<$Result.GetResult<Prisma.$DocumentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    record<T extends FieldChange$recordArgs<ExtArgs> = {}>(args?: Subset<T, FieldChange$recordArgs<ExtArgs>>): Prisma__DocumentRecordClient<$Result.GetResult<Prisma.$DocumentRecordPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -14726,6 +16246,8 @@ export namespace Prisma {
   interface FieldChangeFieldRefs {
     readonly id: FieldRef<"FieldChange", 'String'>
     readonly document_id: FieldRef<"FieldChange", 'String'>
+    readonly record_id: FieldRef<"FieldChange", 'String'>
+    readonly record_position: FieldRef<"FieldChange", 'Int'>
     readonly batch_id: FieldRef<"FieldChange", 'String'>
     readonly user_id: FieldRef<"FieldChange", 'String'>
     readonly column_key: FieldRef<"FieldChange", 'String'>
@@ -15132,6 +16654,25 @@ export namespace Prisma {
      * Limit how many FieldChanges to delete.
      */
     limit?: number
+  }
+
+  /**
+   * FieldChange.record
+   */
+  export type FieldChange$recordArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DocumentRecord
+     */
+    select?: DocumentRecordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DocumentRecord
+     */
+    omit?: DocumentRecordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: DocumentRecordInclude<ExtArgs> | null
+    where?: DocumentRecordWhereInput
   }
 
   /**
@@ -16413,6 +17954,7 @@ export namespace Prisma {
     text_extracted_at: 'text_extracted_at',
     processed_at: 'processed_at',
     approved_at: 'approved_at',
+    record_count: 'record_count',
     issues: 'issues',
     error_count: 'error_count',
     warning_count: 'warning_count',
@@ -16437,9 +17979,29 @@ export namespace Prisma {
   export type DocumentPageScalarFieldEnum = (typeof DocumentPageScalarFieldEnum)[keyof typeof DocumentPageScalarFieldEnum]
 
 
-  export const ExtractedFieldScalarFieldEnum: {
+  export const DocumentRecordScalarFieldEnum: {
     id: 'id',
     document_id: 'document_id',
+    batch_id: 'batch_id',
+    position: 'position',
+    label: 'label',
+    page_number: 'page_number',
+    issues: 'issues',
+    error_count: 'error_count',
+    warning_count: 'warning_count',
+    missing_count: 'missing_count',
+    low_confidence_count: 'low_confidence_count',
+    is_duplicate: 'is_duplicate',
+    created_at: 'created_at',
+    updated_at: 'updated_at'
+  };
+
+  export type DocumentRecordScalarFieldEnum = (typeof DocumentRecordScalarFieldEnum)[keyof typeof DocumentRecordScalarFieldEnum]
+
+
+  export const ExtractedFieldScalarFieldEnum: {
+    id: 'id',
+    record_id: 'record_id',
     column_key: 'column_key',
     ai_value: 'ai_value',
     value: 'value',
@@ -16473,6 +18035,8 @@ export namespace Prisma {
   export const FieldChangeScalarFieldEnum: {
     id: 'id',
     document_id: 'document_id',
+    record_id: 'record_id',
+    record_position: 'record_position',
     batch_id: 'batch_id',
     user_id: 'user_id',
     column_key: 'column_key',
@@ -17168,6 +18732,7 @@ export namespace Prisma {
     text_extracted_at?: DateTimeNullableFilter<"Document"> | Date | string | null
     processed_at?: DateTimeNullableFilter<"Document"> | Date | string | null
     approved_at?: DateTimeNullableFilter<"Document"> | Date | string | null
+    record_count?: IntFilter<"Document"> | number
     issues?: JsonFilter<"Document">
     error_count?: IntFilter<"Document"> | number
     warning_count?: IntFilter<"Document"> | number
@@ -17179,7 +18744,7 @@ export namespace Prisma {
     batch?: XOR<BatchScalarRelationFilter, BatchWhereInput>
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     pages?: DocumentPageListRelationFilter
-    fields?: ExtractedFieldListRelationFilter
+    records?: DocumentRecordListRelationFilter
     extraction_runs?: ExtractionRunListRelationFilter
     changes?: FieldChangeListRelationFilter
   }
@@ -17203,6 +18768,7 @@ export namespace Prisma {
     text_extracted_at?: SortOrderInput | SortOrder
     processed_at?: SortOrderInput | SortOrder
     approved_at?: SortOrderInput | SortOrder
+    record_count?: SortOrder
     issues?: SortOrder
     error_count?: SortOrder
     warning_count?: SortOrder
@@ -17214,7 +18780,7 @@ export namespace Prisma {
     batch?: BatchOrderByWithRelationInput
     user?: UserOrderByWithRelationInput
     pages?: DocumentPageOrderByRelationAggregateInput
-    fields?: ExtractedFieldOrderByRelationAggregateInput
+    records?: DocumentRecordOrderByRelationAggregateInput
     extraction_runs?: ExtractionRunOrderByRelationAggregateInput
     changes?: FieldChangeOrderByRelationAggregateInput
   }
@@ -17241,6 +18807,7 @@ export namespace Prisma {
     text_extracted_at?: DateTimeNullableFilter<"Document"> | Date | string | null
     processed_at?: DateTimeNullableFilter<"Document"> | Date | string | null
     approved_at?: DateTimeNullableFilter<"Document"> | Date | string | null
+    record_count?: IntFilter<"Document"> | number
     issues?: JsonFilter<"Document">
     error_count?: IntFilter<"Document"> | number
     warning_count?: IntFilter<"Document"> | number
@@ -17252,7 +18819,7 @@ export namespace Prisma {
     batch?: XOR<BatchScalarRelationFilter, BatchWhereInput>
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     pages?: DocumentPageListRelationFilter
-    fields?: ExtractedFieldListRelationFilter
+    records?: DocumentRecordListRelationFilter
     extraction_runs?: ExtractionRunListRelationFilter
     changes?: FieldChangeListRelationFilter
   }, "id">
@@ -17276,6 +18843,7 @@ export namespace Prisma {
     text_extracted_at?: SortOrderInput | SortOrder
     processed_at?: SortOrderInput | SortOrder
     approved_at?: SortOrderInput | SortOrder
+    record_count?: SortOrder
     issues?: SortOrder
     error_count?: SortOrder
     warning_count?: SortOrder
@@ -17313,6 +18881,7 @@ export namespace Prisma {
     text_extracted_at?: DateTimeNullableWithAggregatesFilter<"Document"> | Date | string | null
     processed_at?: DateTimeNullableWithAggregatesFilter<"Document"> | Date | string | null
     approved_at?: DateTimeNullableWithAggregatesFilter<"Document"> | Date | string | null
+    record_count?: IntWithAggregatesFilter<"Document"> | number
     issues?: JsonWithAggregatesFilter<"Document">
     error_count?: IntWithAggregatesFilter<"Document"> | number
     warning_count?: IntWithAggregatesFilter<"Document"> | number
@@ -17381,12 +18950,121 @@ export namespace Prisma {
     source?: EnumPageTextSourceWithAggregatesFilter<"DocumentPage"> | $Enums.PageTextSource
   }
 
+  export type DocumentRecordWhereInput = {
+    AND?: DocumentRecordWhereInput | DocumentRecordWhereInput[]
+    OR?: DocumentRecordWhereInput[]
+    NOT?: DocumentRecordWhereInput | DocumentRecordWhereInput[]
+    id?: StringFilter<"DocumentRecord"> | string
+    document_id?: StringFilter<"DocumentRecord"> | string
+    batch_id?: StringFilter<"DocumentRecord"> | string
+    position?: IntFilter<"DocumentRecord"> | number
+    label?: StringFilter<"DocumentRecord"> | string
+    page_number?: IntNullableFilter<"DocumentRecord"> | number | null
+    issues?: JsonFilter<"DocumentRecord">
+    error_count?: IntFilter<"DocumentRecord"> | number
+    warning_count?: IntFilter<"DocumentRecord"> | number
+    missing_count?: IntFilter<"DocumentRecord"> | number
+    low_confidence_count?: IntFilter<"DocumentRecord"> | number
+    is_duplicate?: BoolFilter<"DocumentRecord"> | boolean
+    created_at?: DateTimeFilter<"DocumentRecord"> | Date | string
+    updated_at?: DateTimeFilter<"DocumentRecord"> | Date | string
+    document?: XOR<DocumentScalarRelationFilter, DocumentWhereInput>
+    fields?: ExtractedFieldListRelationFilter
+    changes?: FieldChangeListRelationFilter
+  }
+
+  export type DocumentRecordOrderByWithRelationInput = {
+    id?: SortOrder
+    document_id?: SortOrder
+    batch_id?: SortOrder
+    position?: SortOrder
+    label?: SortOrder
+    page_number?: SortOrderInput | SortOrder
+    issues?: SortOrder
+    error_count?: SortOrder
+    warning_count?: SortOrder
+    missing_count?: SortOrder
+    low_confidence_count?: SortOrder
+    is_duplicate?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+    document?: DocumentOrderByWithRelationInput
+    fields?: ExtractedFieldOrderByRelationAggregateInput
+    changes?: FieldChangeOrderByRelationAggregateInput
+  }
+
+  export type DocumentRecordWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    document_id_position?: DocumentRecordDocument_idPositionCompoundUniqueInput
+    AND?: DocumentRecordWhereInput | DocumentRecordWhereInput[]
+    OR?: DocumentRecordWhereInput[]
+    NOT?: DocumentRecordWhereInput | DocumentRecordWhereInput[]
+    document_id?: StringFilter<"DocumentRecord"> | string
+    batch_id?: StringFilter<"DocumentRecord"> | string
+    position?: IntFilter<"DocumentRecord"> | number
+    label?: StringFilter<"DocumentRecord"> | string
+    page_number?: IntNullableFilter<"DocumentRecord"> | number | null
+    issues?: JsonFilter<"DocumentRecord">
+    error_count?: IntFilter<"DocumentRecord"> | number
+    warning_count?: IntFilter<"DocumentRecord"> | number
+    missing_count?: IntFilter<"DocumentRecord"> | number
+    low_confidence_count?: IntFilter<"DocumentRecord"> | number
+    is_duplicate?: BoolFilter<"DocumentRecord"> | boolean
+    created_at?: DateTimeFilter<"DocumentRecord"> | Date | string
+    updated_at?: DateTimeFilter<"DocumentRecord"> | Date | string
+    document?: XOR<DocumentScalarRelationFilter, DocumentWhereInput>
+    fields?: ExtractedFieldListRelationFilter
+    changes?: FieldChangeListRelationFilter
+  }, "id" | "document_id_position">
+
+  export type DocumentRecordOrderByWithAggregationInput = {
+    id?: SortOrder
+    document_id?: SortOrder
+    batch_id?: SortOrder
+    position?: SortOrder
+    label?: SortOrder
+    page_number?: SortOrderInput | SortOrder
+    issues?: SortOrder
+    error_count?: SortOrder
+    warning_count?: SortOrder
+    missing_count?: SortOrder
+    low_confidence_count?: SortOrder
+    is_duplicate?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+    _count?: DocumentRecordCountOrderByAggregateInput
+    _avg?: DocumentRecordAvgOrderByAggregateInput
+    _max?: DocumentRecordMaxOrderByAggregateInput
+    _min?: DocumentRecordMinOrderByAggregateInput
+    _sum?: DocumentRecordSumOrderByAggregateInput
+  }
+
+  export type DocumentRecordScalarWhereWithAggregatesInput = {
+    AND?: DocumentRecordScalarWhereWithAggregatesInput | DocumentRecordScalarWhereWithAggregatesInput[]
+    OR?: DocumentRecordScalarWhereWithAggregatesInput[]
+    NOT?: DocumentRecordScalarWhereWithAggregatesInput | DocumentRecordScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"DocumentRecord"> | string
+    document_id?: StringWithAggregatesFilter<"DocumentRecord"> | string
+    batch_id?: StringWithAggregatesFilter<"DocumentRecord"> | string
+    position?: IntWithAggregatesFilter<"DocumentRecord"> | number
+    label?: StringWithAggregatesFilter<"DocumentRecord"> | string
+    page_number?: IntNullableWithAggregatesFilter<"DocumentRecord"> | number | null
+    issues?: JsonWithAggregatesFilter<"DocumentRecord">
+    error_count?: IntWithAggregatesFilter<"DocumentRecord"> | number
+    warning_count?: IntWithAggregatesFilter<"DocumentRecord"> | number
+    missing_count?: IntWithAggregatesFilter<"DocumentRecord"> | number
+    low_confidence_count?: IntWithAggregatesFilter<"DocumentRecord"> | number
+    is_duplicate?: BoolWithAggregatesFilter<"DocumentRecord"> | boolean
+    created_at?: DateTimeWithAggregatesFilter<"DocumentRecord"> | Date | string
+    updated_at?: DateTimeWithAggregatesFilter<"DocumentRecord"> | Date | string
+  }
+
   export type ExtractedFieldWhereInput = {
     AND?: ExtractedFieldWhereInput | ExtractedFieldWhereInput[]
     OR?: ExtractedFieldWhereInput[]
     NOT?: ExtractedFieldWhereInput | ExtractedFieldWhereInput[]
     id?: StringFilter<"ExtractedField"> | string
-    document_id?: StringFilter<"ExtractedField"> | string
+    record_id?: StringFilter<"ExtractedField"> | string
     column_key?: StringFilter<"ExtractedField"> | string
     ai_value?: StringNullableFilter<"ExtractedField"> | string | null
     value?: StringNullableFilter<"ExtractedField"> | string | null
@@ -17397,12 +19075,12 @@ export namespace Prisma {
     is_edited?: BoolFilter<"ExtractedField"> | boolean
     created_at?: DateTimeFilter<"ExtractedField"> | Date | string
     updated_at?: DateTimeFilter<"ExtractedField"> | Date | string
-    document?: XOR<DocumentScalarRelationFilter, DocumentWhereInput>
+    record?: XOR<DocumentRecordScalarRelationFilter, DocumentRecordWhereInput>
   }
 
   export type ExtractedFieldOrderByWithRelationInput = {
     id?: SortOrder
-    document_id?: SortOrder
+    record_id?: SortOrder
     column_key?: SortOrder
     ai_value?: SortOrderInput | SortOrder
     value?: SortOrderInput | SortOrder
@@ -17413,16 +19091,16 @@ export namespace Prisma {
     is_edited?: SortOrder
     created_at?: SortOrder
     updated_at?: SortOrder
-    document?: DocumentOrderByWithRelationInput
+    record?: DocumentRecordOrderByWithRelationInput
   }
 
   export type ExtractedFieldWhereUniqueInput = Prisma.AtLeast<{
     id?: string
-    document_id_column_key?: ExtractedFieldDocument_idColumn_keyCompoundUniqueInput
+    record_id_column_key?: ExtractedFieldRecord_idColumn_keyCompoundUniqueInput
     AND?: ExtractedFieldWhereInput | ExtractedFieldWhereInput[]
     OR?: ExtractedFieldWhereInput[]
     NOT?: ExtractedFieldWhereInput | ExtractedFieldWhereInput[]
-    document_id?: StringFilter<"ExtractedField"> | string
+    record_id?: StringFilter<"ExtractedField"> | string
     column_key?: StringFilter<"ExtractedField"> | string
     ai_value?: StringNullableFilter<"ExtractedField"> | string | null
     value?: StringNullableFilter<"ExtractedField"> | string | null
@@ -17433,12 +19111,12 @@ export namespace Prisma {
     is_edited?: BoolFilter<"ExtractedField"> | boolean
     created_at?: DateTimeFilter<"ExtractedField"> | Date | string
     updated_at?: DateTimeFilter<"ExtractedField"> | Date | string
-    document?: XOR<DocumentScalarRelationFilter, DocumentWhereInput>
-  }, "id" | "document_id_column_key">
+    record?: XOR<DocumentRecordScalarRelationFilter, DocumentRecordWhereInput>
+  }, "id" | "record_id_column_key">
 
   export type ExtractedFieldOrderByWithAggregationInput = {
     id?: SortOrder
-    document_id?: SortOrder
+    record_id?: SortOrder
     column_key?: SortOrder
     ai_value?: SortOrderInput | SortOrder
     value?: SortOrderInput | SortOrder
@@ -17461,7 +19139,7 @@ export namespace Prisma {
     OR?: ExtractedFieldScalarWhereWithAggregatesInput[]
     NOT?: ExtractedFieldScalarWhereWithAggregatesInput | ExtractedFieldScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"ExtractedField"> | string
-    document_id?: StringWithAggregatesFilter<"ExtractedField"> | string
+    record_id?: StringWithAggregatesFilter<"ExtractedField"> | string
     column_key?: StringWithAggregatesFilter<"ExtractedField"> | string
     ai_value?: StringNullableWithAggregatesFilter<"ExtractedField"> | string | null
     value?: StringNullableWithAggregatesFilter<"ExtractedField"> | string | null
@@ -17557,6 +19235,8 @@ export namespace Prisma {
     NOT?: FieldChangeWhereInput | FieldChangeWhereInput[]
     id?: StringFilter<"FieldChange"> | string
     document_id?: StringFilter<"FieldChange"> | string
+    record_id?: StringNullableFilter<"FieldChange"> | string | null
+    record_position?: IntNullableFilter<"FieldChange"> | number | null
     batch_id?: StringFilter<"FieldChange"> | string
     user_id?: StringNullableFilter<"FieldChange"> | string | null
     column_key?: StringFilter<"FieldChange"> | string
@@ -17566,11 +19246,14 @@ export namespace Prisma {
     source?: EnumFieldChangeSourceFilter<"FieldChange"> | $Enums.FieldChangeSource
     created_at?: DateTimeFilter<"FieldChange"> | Date | string
     document?: XOR<DocumentScalarRelationFilter, DocumentWhereInput>
+    record?: XOR<DocumentRecordNullableScalarRelationFilter, DocumentRecordWhereInput> | null
   }
 
   export type FieldChangeOrderByWithRelationInput = {
     id?: SortOrder
     document_id?: SortOrder
+    record_id?: SortOrderInput | SortOrder
+    record_position?: SortOrderInput | SortOrder
     batch_id?: SortOrder
     user_id?: SortOrderInput | SortOrder
     column_key?: SortOrder
@@ -17580,6 +19263,7 @@ export namespace Prisma {
     source?: SortOrder
     created_at?: SortOrder
     document?: DocumentOrderByWithRelationInput
+    record?: DocumentRecordOrderByWithRelationInput
   }
 
   export type FieldChangeWhereUniqueInput = Prisma.AtLeast<{
@@ -17588,6 +19272,8 @@ export namespace Prisma {
     OR?: FieldChangeWhereInput[]
     NOT?: FieldChangeWhereInput | FieldChangeWhereInput[]
     document_id?: StringFilter<"FieldChange"> | string
+    record_id?: StringNullableFilter<"FieldChange"> | string | null
+    record_position?: IntNullableFilter<"FieldChange"> | number | null
     batch_id?: StringFilter<"FieldChange"> | string
     user_id?: StringNullableFilter<"FieldChange"> | string | null
     column_key?: StringFilter<"FieldChange"> | string
@@ -17597,11 +19283,14 @@ export namespace Prisma {
     source?: EnumFieldChangeSourceFilter<"FieldChange"> | $Enums.FieldChangeSource
     created_at?: DateTimeFilter<"FieldChange"> | Date | string
     document?: XOR<DocumentScalarRelationFilter, DocumentWhereInput>
+    record?: XOR<DocumentRecordNullableScalarRelationFilter, DocumentRecordWhereInput> | null
   }, "id">
 
   export type FieldChangeOrderByWithAggregationInput = {
     id?: SortOrder
     document_id?: SortOrder
+    record_id?: SortOrderInput | SortOrder
+    record_position?: SortOrderInput | SortOrder
     batch_id?: SortOrder
     user_id?: SortOrderInput | SortOrder
     column_key?: SortOrder
@@ -17611,8 +19300,10 @@ export namespace Prisma {
     source?: SortOrder
     created_at?: SortOrder
     _count?: FieldChangeCountOrderByAggregateInput
+    _avg?: FieldChangeAvgOrderByAggregateInput
     _max?: FieldChangeMaxOrderByAggregateInput
     _min?: FieldChangeMinOrderByAggregateInput
+    _sum?: FieldChangeSumOrderByAggregateInput
   }
 
   export type FieldChangeScalarWhereWithAggregatesInput = {
@@ -17621,6 +19312,8 @@ export namespace Prisma {
     NOT?: FieldChangeScalarWhereWithAggregatesInput | FieldChangeScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"FieldChange"> | string
     document_id?: StringWithAggregatesFilter<"FieldChange"> | string
+    record_id?: StringNullableWithAggregatesFilter<"FieldChange"> | string | null
+    record_position?: IntNullableWithAggregatesFilter<"FieldChange"> | number | null
     batch_id?: StringWithAggregatesFilter<"FieldChange"> | string
     user_id?: StringNullableWithAggregatesFilter<"FieldChange"> | string | null
     column_key?: StringWithAggregatesFilter<"FieldChange"> | string
@@ -18182,6 +19875,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -18193,7 +19887,7 @@ export namespace Prisma {
     batch: BatchCreateNestedOneWithoutDocumentsInput
     user: UserCreateNestedOneWithoutDocumentsInput
     pages?: DocumentPageCreateNestedManyWithoutDocumentInput
-    fields?: ExtractedFieldCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordCreateNestedManyWithoutDocumentInput
     extraction_runs?: ExtractionRunCreateNestedManyWithoutDocumentInput
     changes?: FieldChangeCreateNestedManyWithoutDocumentInput
   }
@@ -18217,6 +19911,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -18226,7 +19921,7 @@ export namespace Prisma {
     created_at?: Date | string
     updated_at?: Date | string
     pages?: DocumentPageUncheckedCreateNestedManyWithoutDocumentInput
-    fields?: ExtractedFieldUncheckedCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordUncheckedCreateNestedManyWithoutDocumentInput
     extraction_runs?: ExtractionRunUncheckedCreateNestedManyWithoutDocumentInput
     changes?: FieldChangeUncheckedCreateNestedManyWithoutDocumentInput
   }
@@ -18248,6 +19943,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -18259,7 +19955,7 @@ export namespace Prisma {
     batch?: BatchUpdateOneRequiredWithoutDocumentsNestedInput
     user?: UserUpdateOneRequiredWithoutDocumentsNestedInput
     pages?: DocumentPageUpdateManyWithoutDocumentNestedInput
-    fields?: ExtractedFieldUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUpdateManyWithoutDocumentNestedInput
   }
@@ -18283,6 +19979,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -18292,7 +19989,7 @@ export namespace Prisma {
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
     pages?: DocumentPageUncheckedUpdateManyWithoutDocumentNestedInput
-    fields?: ExtractedFieldUncheckedUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUncheckedUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUncheckedUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUncheckedUpdateManyWithoutDocumentNestedInput
   }
@@ -18316,6 +20013,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -18343,6 +20041,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -18372,6 +20071,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -18437,6 +20137,132 @@ export namespace Prisma {
     source?: EnumPageTextSourceFieldUpdateOperationsInput | $Enums.PageTextSource
   }
 
+  export type DocumentRecordCreateInput = {
+    id?: string
+    batch_id: string
+    position: number
+    label: string
+    page_number?: number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: number
+    warning_count?: number
+    missing_count?: number
+    low_confidence_count?: number
+    is_duplicate?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+    document: DocumentCreateNestedOneWithoutRecordsInput
+    fields?: ExtractedFieldCreateNestedManyWithoutRecordInput
+    changes?: FieldChangeCreateNestedManyWithoutRecordInput
+  }
+
+  export type DocumentRecordUncheckedCreateInput = {
+    id?: string
+    document_id: string
+    batch_id: string
+    position: number
+    label: string
+    page_number?: number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: number
+    warning_count?: number
+    missing_count?: number
+    low_confidence_count?: number
+    is_duplicate?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+    fields?: ExtractedFieldUncheckedCreateNestedManyWithoutRecordInput
+    changes?: FieldChangeUncheckedCreateNestedManyWithoutRecordInput
+  }
+
+  export type DocumentRecordUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    document?: DocumentUpdateOneRequiredWithoutRecordsNestedInput
+    fields?: ExtractedFieldUpdateManyWithoutRecordNestedInput
+    changes?: FieldChangeUpdateManyWithoutRecordNestedInput
+  }
+
+  export type DocumentRecordUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    document_id?: StringFieldUpdateOperationsInput | string
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    fields?: ExtractedFieldUncheckedUpdateManyWithoutRecordNestedInput
+    changes?: FieldChangeUncheckedUpdateManyWithoutRecordNestedInput
+  }
+
+  export type DocumentRecordCreateManyInput = {
+    id?: string
+    document_id: string
+    batch_id: string
+    position: number
+    label: string
+    page_number?: number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: number
+    warning_count?: number
+    missing_count?: number
+    low_confidence_count?: number
+    is_duplicate?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type DocumentRecordUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type DocumentRecordUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    document_id?: StringFieldUpdateOperationsInput | string
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type ExtractedFieldCreateInput = {
     id?: string
     column_key: string
@@ -18449,12 +20275,12 @@ export namespace Prisma {
     is_edited?: boolean
     created_at?: Date | string
     updated_at?: Date | string
-    document: DocumentCreateNestedOneWithoutFieldsInput
+    record: DocumentRecordCreateNestedOneWithoutFieldsInput
   }
 
   export type ExtractedFieldUncheckedCreateInput = {
     id?: string
-    document_id: string
+    record_id: string
     column_key: string
     ai_value?: string | null
     value?: string | null
@@ -18479,12 +20305,12 @@ export namespace Prisma {
     is_edited?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
-    document?: DocumentUpdateOneRequiredWithoutFieldsNestedInput
+    record?: DocumentRecordUpdateOneRequiredWithoutFieldsNestedInput
   }
 
   export type ExtractedFieldUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
-    document_id?: StringFieldUpdateOperationsInput | string
+    record_id?: StringFieldUpdateOperationsInput | string
     column_key?: StringFieldUpdateOperationsInput | string
     ai_value?: NullableStringFieldUpdateOperationsInput | string | null
     value?: NullableStringFieldUpdateOperationsInput | string | null
@@ -18499,7 +20325,7 @@ export namespace Prisma {
 
   export type ExtractedFieldCreateManyInput = {
     id?: string
-    document_id: string
+    record_id: string
     column_key: string
     ai_value?: string | null
     value?: string | null
@@ -18528,7 +20354,7 @@ export namespace Prisma {
 
   export type ExtractedFieldUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
-    document_id?: StringFieldUpdateOperationsInput | string
+    record_id?: StringFieldUpdateOperationsInput | string
     column_key?: StringFieldUpdateOperationsInput | string
     ai_value?: NullableStringFieldUpdateOperationsInput | string | null
     value?: NullableStringFieldUpdateOperationsInput | string | null
@@ -18626,6 +20452,7 @@ export namespace Prisma {
 
   export type FieldChangeCreateInput = {
     id?: string
+    record_position?: number | null
     batch_id: string
     user_id?: string | null
     column_key: string
@@ -18635,11 +20462,14 @@ export namespace Prisma {
     source: $Enums.FieldChangeSource
     created_at?: Date | string
     document: DocumentCreateNestedOneWithoutChangesInput
+    record?: DocumentRecordCreateNestedOneWithoutChangesInput
   }
 
   export type FieldChangeUncheckedCreateInput = {
     id?: string
     document_id: string
+    record_id?: string | null
+    record_position?: number | null
     batch_id: string
     user_id?: string | null
     column_key: string
@@ -18652,6 +20482,7 @@ export namespace Prisma {
 
   export type FieldChangeUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
+    record_position?: NullableIntFieldUpdateOperationsInput | number | null
     batch_id?: StringFieldUpdateOperationsInput | string
     user_id?: NullableStringFieldUpdateOperationsInput | string | null
     column_key?: StringFieldUpdateOperationsInput | string
@@ -18661,11 +20492,14 @@ export namespace Prisma {
     source?: EnumFieldChangeSourceFieldUpdateOperationsInput | $Enums.FieldChangeSource
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     document?: DocumentUpdateOneRequiredWithoutChangesNestedInput
+    record?: DocumentRecordUpdateOneWithoutChangesNestedInput
   }
 
   export type FieldChangeUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     document_id?: StringFieldUpdateOperationsInput | string
+    record_id?: NullableStringFieldUpdateOperationsInput | string | null
+    record_position?: NullableIntFieldUpdateOperationsInput | number | null
     batch_id?: StringFieldUpdateOperationsInput | string
     user_id?: NullableStringFieldUpdateOperationsInput | string | null
     column_key?: StringFieldUpdateOperationsInput | string
@@ -18679,6 +20513,8 @@ export namespace Prisma {
   export type FieldChangeCreateManyInput = {
     id?: string
     document_id: string
+    record_id?: string | null
+    record_position?: number | null
     batch_id: string
     user_id?: string | null
     column_key: string
@@ -18691,6 +20527,7 @@ export namespace Prisma {
 
   export type FieldChangeUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
+    record_position?: NullableIntFieldUpdateOperationsInput | number | null
     batch_id?: StringFieldUpdateOperationsInput | string
     user_id?: NullableStringFieldUpdateOperationsInput | string | null
     column_key?: StringFieldUpdateOperationsInput | string
@@ -18704,6 +20541,8 @@ export namespace Prisma {
   export type FieldChangeUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     document_id?: StringFieldUpdateOperationsInput | string
+    record_id?: NullableStringFieldUpdateOperationsInput | string | null
+    record_position?: NullableIntFieldUpdateOperationsInput | number | null
     batch_id?: StringFieldUpdateOperationsInput | string
     user_id?: NullableStringFieldUpdateOperationsInput | string | null
     column_key?: StringFieldUpdateOperationsInput | string
@@ -19374,10 +21213,10 @@ export namespace Prisma {
     none?: DocumentPageWhereInput
   }
 
-  export type ExtractedFieldListRelationFilter = {
-    every?: ExtractedFieldWhereInput
-    some?: ExtractedFieldWhereInput
-    none?: ExtractedFieldWhereInput
+  export type DocumentRecordListRelationFilter = {
+    every?: DocumentRecordWhereInput
+    some?: DocumentRecordWhereInput
+    none?: DocumentRecordWhereInput
   }
 
   export type ExtractionRunListRelationFilter = {
@@ -19396,7 +21235,7 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
-  export type ExtractedFieldOrderByRelationAggregateInput = {
+  export type DocumentRecordOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -19427,6 +21266,7 @@ export namespace Prisma {
     text_extracted_at?: SortOrder
     processed_at?: SortOrder
     approved_at?: SortOrder
+    record_count?: SortOrder
     issues?: SortOrder
     error_count?: SortOrder
     warning_count?: SortOrder
@@ -19441,6 +21281,7 @@ export namespace Prisma {
     size_bytes?: SortOrder
     page_count?: SortOrder
     attempts?: SortOrder
+    record_count?: SortOrder
     error_count?: SortOrder
     warning_count?: SortOrder
     missing_count?: SortOrder
@@ -19466,6 +21307,7 @@ export namespace Prisma {
     text_extracted_at?: SortOrder
     processed_at?: SortOrder
     approved_at?: SortOrder
+    record_count?: SortOrder
     error_count?: SortOrder
     warning_count?: SortOrder
     missing_count?: SortOrder
@@ -19494,6 +21336,7 @@ export namespace Prisma {
     text_extracted_at?: SortOrder
     processed_at?: SortOrder
     approved_at?: SortOrder
+    record_count?: SortOrder
     error_count?: SortOrder
     warning_count?: SortOrder
     missing_count?: SortOrder
@@ -19507,6 +21350,7 @@ export namespace Prisma {
     size_bytes?: SortOrder
     page_count?: SortOrder
     attempts?: SortOrder
+    record_count?: SortOrder
     error_count?: SortOrder
     warning_count?: SortOrder
     missing_count?: SortOrder
@@ -19598,6 +21442,88 @@ export namespace Prisma {
     _max?: NestedEnumPageTextSourceFilter<$PrismaModel>
   }
 
+  export type ExtractedFieldListRelationFilter = {
+    every?: ExtractedFieldWhereInput
+    some?: ExtractedFieldWhereInput
+    none?: ExtractedFieldWhereInput
+  }
+
+  export type ExtractedFieldOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type DocumentRecordDocument_idPositionCompoundUniqueInput = {
+    document_id: string
+    position: number
+  }
+
+  export type DocumentRecordCountOrderByAggregateInput = {
+    id?: SortOrder
+    document_id?: SortOrder
+    batch_id?: SortOrder
+    position?: SortOrder
+    label?: SortOrder
+    page_number?: SortOrder
+    issues?: SortOrder
+    error_count?: SortOrder
+    warning_count?: SortOrder
+    missing_count?: SortOrder
+    low_confidence_count?: SortOrder
+    is_duplicate?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+  }
+
+  export type DocumentRecordAvgOrderByAggregateInput = {
+    position?: SortOrder
+    page_number?: SortOrder
+    error_count?: SortOrder
+    warning_count?: SortOrder
+    missing_count?: SortOrder
+    low_confidence_count?: SortOrder
+  }
+
+  export type DocumentRecordMaxOrderByAggregateInput = {
+    id?: SortOrder
+    document_id?: SortOrder
+    batch_id?: SortOrder
+    position?: SortOrder
+    label?: SortOrder
+    page_number?: SortOrder
+    error_count?: SortOrder
+    warning_count?: SortOrder
+    missing_count?: SortOrder
+    low_confidence_count?: SortOrder
+    is_duplicate?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+  }
+
+  export type DocumentRecordMinOrderByAggregateInput = {
+    id?: SortOrder
+    document_id?: SortOrder
+    batch_id?: SortOrder
+    position?: SortOrder
+    label?: SortOrder
+    page_number?: SortOrder
+    error_count?: SortOrder
+    warning_count?: SortOrder
+    missing_count?: SortOrder
+    low_confidence_count?: SortOrder
+    is_duplicate?: SortOrder
+    created_at?: SortOrder
+    updated_at?: SortOrder
+  }
+
+  export type DocumentRecordSumOrderByAggregateInput = {
+    position?: SortOrder
+    page_number?: SortOrder
+    error_count?: SortOrder
+    warning_count?: SortOrder
+    missing_count?: SortOrder
+    low_confidence_count?: SortOrder
+  }
+
   export type FloatNullableFilter<$PrismaModel = never> = {
     equals?: number | FloatFieldRefInput<$PrismaModel> | null
     in?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
@@ -19609,14 +21535,19 @@ export namespace Prisma {
     not?: NestedFloatNullableFilter<$PrismaModel> | number | null
   }
 
-  export type ExtractedFieldDocument_idColumn_keyCompoundUniqueInput = {
-    document_id: string
+  export type DocumentRecordScalarRelationFilter = {
+    is?: DocumentRecordWhereInput
+    isNot?: DocumentRecordWhereInput
+  }
+
+  export type ExtractedFieldRecord_idColumn_keyCompoundUniqueInput = {
+    record_id: string
     column_key: string
   }
 
   export type ExtractedFieldCountOrderByAggregateInput = {
     id?: SortOrder
-    document_id?: SortOrder
+    record_id?: SortOrder
     column_key?: SortOrder
     ai_value?: SortOrder
     value?: SortOrder
@@ -19636,7 +21567,7 @@ export namespace Prisma {
 
   export type ExtractedFieldMaxOrderByAggregateInput = {
     id?: SortOrder
-    document_id?: SortOrder
+    record_id?: SortOrder
     column_key?: SortOrder
     ai_value?: SortOrder
     value?: SortOrder
@@ -19651,7 +21582,7 @@ export namespace Prisma {
 
   export type ExtractedFieldMinOrderByAggregateInput = {
     id?: SortOrder
-    document_id?: SortOrder
+    record_id?: SortOrder
     column_key?: SortOrder
     ai_value?: SortOrder
     value?: SortOrder
@@ -19734,9 +21665,16 @@ export namespace Prisma {
     not?: NestedEnumFieldChangeSourceFilter<$PrismaModel> | $Enums.FieldChangeSource
   }
 
+  export type DocumentRecordNullableScalarRelationFilter = {
+    is?: DocumentRecordWhereInput | null
+    isNot?: DocumentRecordWhereInput | null
+  }
+
   export type FieldChangeCountOrderByAggregateInput = {
     id?: SortOrder
     document_id?: SortOrder
+    record_id?: SortOrder
+    record_position?: SortOrder
     batch_id?: SortOrder
     user_id?: SortOrder
     column_key?: SortOrder
@@ -19747,9 +21685,15 @@ export namespace Prisma {
     created_at?: SortOrder
   }
 
+  export type FieldChangeAvgOrderByAggregateInput = {
+    record_position?: SortOrder
+  }
+
   export type FieldChangeMaxOrderByAggregateInput = {
     id?: SortOrder
     document_id?: SortOrder
+    record_id?: SortOrder
+    record_position?: SortOrder
     batch_id?: SortOrder
     user_id?: SortOrder
     column_key?: SortOrder
@@ -19763,6 +21707,8 @@ export namespace Prisma {
   export type FieldChangeMinOrderByAggregateInput = {
     id?: SortOrder
     document_id?: SortOrder
+    record_id?: SortOrder
+    record_position?: SortOrder
     batch_id?: SortOrder
     user_id?: SortOrder
     column_key?: SortOrder
@@ -19771,6 +21717,10 @@ export namespace Prisma {
     new_value?: SortOrder
     source?: SortOrder
     created_at?: SortOrder
+  }
+
+  export type FieldChangeSumOrderByAggregateInput = {
+    record_position?: SortOrder
   }
 
   export type EnumFieldChangeSourceWithAggregatesFilter<$PrismaModel = never> = {
@@ -20392,11 +22342,11 @@ export namespace Prisma {
     connect?: DocumentPageWhereUniqueInput | DocumentPageWhereUniqueInput[]
   }
 
-  export type ExtractedFieldCreateNestedManyWithoutDocumentInput = {
-    create?: XOR<ExtractedFieldCreateWithoutDocumentInput, ExtractedFieldUncheckedCreateWithoutDocumentInput> | ExtractedFieldCreateWithoutDocumentInput[] | ExtractedFieldUncheckedCreateWithoutDocumentInput[]
-    connectOrCreate?: ExtractedFieldCreateOrConnectWithoutDocumentInput | ExtractedFieldCreateOrConnectWithoutDocumentInput[]
-    createMany?: ExtractedFieldCreateManyDocumentInputEnvelope
-    connect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+  export type DocumentRecordCreateNestedManyWithoutDocumentInput = {
+    create?: XOR<DocumentRecordCreateWithoutDocumentInput, DocumentRecordUncheckedCreateWithoutDocumentInput> | DocumentRecordCreateWithoutDocumentInput[] | DocumentRecordUncheckedCreateWithoutDocumentInput[]
+    connectOrCreate?: DocumentRecordCreateOrConnectWithoutDocumentInput | DocumentRecordCreateOrConnectWithoutDocumentInput[]
+    createMany?: DocumentRecordCreateManyDocumentInputEnvelope
+    connect?: DocumentRecordWhereUniqueInput | DocumentRecordWhereUniqueInput[]
   }
 
   export type ExtractionRunCreateNestedManyWithoutDocumentInput = {
@@ -20420,11 +22370,11 @@ export namespace Prisma {
     connect?: DocumentPageWhereUniqueInput | DocumentPageWhereUniqueInput[]
   }
 
-  export type ExtractedFieldUncheckedCreateNestedManyWithoutDocumentInput = {
-    create?: XOR<ExtractedFieldCreateWithoutDocumentInput, ExtractedFieldUncheckedCreateWithoutDocumentInput> | ExtractedFieldCreateWithoutDocumentInput[] | ExtractedFieldUncheckedCreateWithoutDocumentInput[]
-    connectOrCreate?: ExtractedFieldCreateOrConnectWithoutDocumentInput | ExtractedFieldCreateOrConnectWithoutDocumentInput[]
-    createMany?: ExtractedFieldCreateManyDocumentInputEnvelope
-    connect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+  export type DocumentRecordUncheckedCreateNestedManyWithoutDocumentInput = {
+    create?: XOR<DocumentRecordCreateWithoutDocumentInput, DocumentRecordUncheckedCreateWithoutDocumentInput> | DocumentRecordCreateWithoutDocumentInput[] | DocumentRecordUncheckedCreateWithoutDocumentInput[]
+    connectOrCreate?: DocumentRecordCreateOrConnectWithoutDocumentInput | DocumentRecordCreateOrConnectWithoutDocumentInput[]
+    createMany?: DocumentRecordCreateManyDocumentInputEnvelope
+    connect?: DocumentRecordWhereUniqueInput | DocumentRecordWhereUniqueInput[]
   }
 
   export type ExtractionRunUncheckedCreateNestedManyWithoutDocumentInput = {
@@ -20483,18 +22433,18 @@ export namespace Prisma {
     deleteMany?: DocumentPageScalarWhereInput | DocumentPageScalarWhereInput[]
   }
 
-  export type ExtractedFieldUpdateManyWithoutDocumentNestedInput = {
-    create?: XOR<ExtractedFieldCreateWithoutDocumentInput, ExtractedFieldUncheckedCreateWithoutDocumentInput> | ExtractedFieldCreateWithoutDocumentInput[] | ExtractedFieldUncheckedCreateWithoutDocumentInput[]
-    connectOrCreate?: ExtractedFieldCreateOrConnectWithoutDocumentInput | ExtractedFieldCreateOrConnectWithoutDocumentInput[]
-    upsert?: ExtractedFieldUpsertWithWhereUniqueWithoutDocumentInput | ExtractedFieldUpsertWithWhereUniqueWithoutDocumentInput[]
-    createMany?: ExtractedFieldCreateManyDocumentInputEnvelope
-    set?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
-    disconnect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
-    delete?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
-    connect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
-    update?: ExtractedFieldUpdateWithWhereUniqueWithoutDocumentInput | ExtractedFieldUpdateWithWhereUniqueWithoutDocumentInput[]
-    updateMany?: ExtractedFieldUpdateManyWithWhereWithoutDocumentInput | ExtractedFieldUpdateManyWithWhereWithoutDocumentInput[]
-    deleteMany?: ExtractedFieldScalarWhereInput | ExtractedFieldScalarWhereInput[]
+  export type DocumentRecordUpdateManyWithoutDocumentNestedInput = {
+    create?: XOR<DocumentRecordCreateWithoutDocumentInput, DocumentRecordUncheckedCreateWithoutDocumentInput> | DocumentRecordCreateWithoutDocumentInput[] | DocumentRecordUncheckedCreateWithoutDocumentInput[]
+    connectOrCreate?: DocumentRecordCreateOrConnectWithoutDocumentInput | DocumentRecordCreateOrConnectWithoutDocumentInput[]
+    upsert?: DocumentRecordUpsertWithWhereUniqueWithoutDocumentInput | DocumentRecordUpsertWithWhereUniqueWithoutDocumentInput[]
+    createMany?: DocumentRecordCreateManyDocumentInputEnvelope
+    set?: DocumentRecordWhereUniqueInput | DocumentRecordWhereUniqueInput[]
+    disconnect?: DocumentRecordWhereUniqueInput | DocumentRecordWhereUniqueInput[]
+    delete?: DocumentRecordWhereUniqueInput | DocumentRecordWhereUniqueInput[]
+    connect?: DocumentRecordWhereUniqueInput | DocumentRecordWhereUniqueInput[]
+    update?: DocumentRecordUpdateWithWhereUniqueWithoutDocumentInput | DocumentRecordUpdateWithWhereUniqueWithoutDocumentInput[]
+    updateMany?: DocumentRecordUpdateManyWithWhereWithoutDocumentInput | DocumentRecordUpdateManyWithWhereWithoutDocumentInput[]
+    deleteMany?: DocumentRecordScalarWhereInput | DocumentRecordScalarWhereInput[]
   }
 
   export type ExtractionRunUpdateManyWithoutDocumentNestedInput = {
@@ -20539,18 +22489,18 @@ export namespace Prisma {
     deleteMany?: DocumentPageScalarWhereInput | DocumentPageScalarWhereInput[]
   }
 
-  export type ExtractedFieldUncheckedUpdateManyWithoutDocumentNestedInput = {
-    create?: XOR<ExtractedFieldCreateWithoutDocumentInput, ExtractedFieldUncheckedCreateWithoutDocumentInput> | ExtractedFieldCreateWithoutDocumentInput[] | ExtractedFieldUncheckedCreateWithoutDocumentInput[]
-    connectOrCreate?: ExtractedFieldCreateOrConnectWithoutDocumentInput | ExtractedFieldCreateOrConnectWithoutDocumentInput[]
-    upsert?: ExtractedFieldUpsertWithWhereUniqueWithoutDocumentInput | ExtractedFieldUpsertWithWhereUniqueWithoutDocumentInput[]
-    createMany?: ExtractedFieldCreateManyDocumentInputEnvelope
-    set?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
-    disconnect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
-    delete?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
-    connect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
-    update?: ExtractedFieldUpdateWithWhereUniqueWithoutDocumentInput | ExtractedFieldUpdateWithWhereUniqueWithoutDocumentInput[]
-    updateMany?: ExtractedFieldUpdateManyWithWhereWithoutDocumentInput | ExtractedFieldUpdateManyWithWhereWithoutDocumentInput[]
-    deleteMany?: ExtractedFieldScalarWhereInput | ExtractedFieldScalarWhereInput[]
+  export type DocumentRecordUncheckedUpdateManyWithoutDocumentNestedInput = {
+    create?: XOR<DocumentRecordCreateWithoutDocumentInput, DocumentRecordUncheckedCreateWithoutDocumentInput> | DocumentRecordCreateWithoutDocumentInput[] | DocumentRecordUncheckedCreateWithoutDocumentInput[]
+    connectOrCreate?: DocumentRecordCreateOrConnectWithoutDocumentInput | DocumentRecordCreateOrConnectWithoutDocumentInput[]
+    upsert?: DocumentRecordUpsertWithWhereUniqueWithoutDocumentInput | DocumentRecordUpsertWithWhereUniqueWithoutDocumentInput[]
+    createMany?: DocumentRecordCreateManyDocumentInputEnvelope
+    set?: DocumentRecordWhereUniqueInput | DocumentRecordWhereUniqueInput[]
+    disconnect?: DocumentRecordWhereUniqueInput | DocumentRecordWhereUniqueInput[]
+    delete?: DocumentRecordWhereUniqueInput | DocumentRecordWhereUniqueInput[]
+    connect?: DocumentRecordWhereUniqueInput | DocumentRecordWhereUniqueInput[]
+    update?: DocumentRecordUpdateWithWhereUniqueWithoutDocumentInput | DocumentRecordUpdateWithWhereUniqueWithoutDocumentInput[]
+    updateMany?: DocumentRecordUpdateManyWithWhereWithoutDocumentInput | DocumentRecordUpdateManyWithWhereWithoutDocumentInput[]
+    deleteMany?: DocumentRecordScalarWhereInput | DocumentRecordScalarWhereInput[]
   }
 
   export type ExtractionRunUncheckedUpdateManyWithoutDocumentNestedInput = {
@@ -20599,10 +22549,108 @@ export namespace Prisma {
     update?: XOR<XOR<DocumentUpdateToOneWithWhereWithoutPagesInput, DocumentUpdateWithoutPagesInput>, DocumentUncheckedUpdateWithoutPagesInput>
   }
 
-  export type DocumentCreateNestedOneWithoutFieldsInput = {
-    create?: XOR<DocumentCreateWithoutFieldsInput, DocumentUncheckedCreateWithoutFieldsInput>
-    connectOrCreate?: DocumentCreateOrConnectWithoutFieldsInput
+  export type DocumentCreateNestedOneWithoutRecordsInput = {
+    create?: XOR<DocumentCreateWithoutRecordsInput, DocumentUncheckedCreateWithoutRecordsInput>
+    connectOrCreate?: DocumentCreateOrConnectWithoutRecordsInput
     connect?: DocumentWhereUniqueInput
+  }
+
+  export type ExtractedFieldCreateNestedManyWithoutRecordInput = {
+    create?: XOR<ExtractedFieldCreateWithoutRecordInput, ExtractedFieldUncheckedCreateWithoutRecordInput> | ExtractedFieldCreateWithoutRecordInput[] | ExtractedFieldUncheckedCreateWithoutRecordInput[]
+    connectOrCreate?: ExtractedFieldCreateOrConnectWithoutRecordInput | ExtractedFieldCreateOrConnectWithoutRecordInput[]
+    createMany?: ExtractedFieldCreateManyRecordInputEnvelope
+    connect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+  }
+
+  export type FieldChangeCreateNestedManyWithoutRecordInput = {
+    create?: XOR<FieldChangeCreateWithoutRecordInput, FieldChangeUncheckedCreateWithoutRecordInput> | FieldChangeCreateWithoutRecordInput[] | FieldChangeUncheckedCreateWithoutRecordInput[]
+    connectOrCreate?: FieldChangeCreateOrConnectWithoutRecordInput | FieldChangeCreateOrConnectWithoutRecordInput[]
+    createMany?: FieldChangeCreateManyRecordInputEnvelope
+    connect?: FieldChangeWhereUniqueInput | FieldChangeWhereUniqueInput[]
+  }
+
+  export type ExtractedFieldUncheckedCreateNestedManyWithoutRecordInput = {
+    create?: XOR<ExtractedFieldCreateWithoutRecordInput, ExtractedFieldUncheckedCreateWithoutRecordInput> | ExtractedFieldCreateWithoutRecordInput[] | ExtractedFieldUncheckedCreateWithoutRecordInput[]
+    connectOrCreate?: ExtractedFieldCreateOrConnectWithoutRecordInput | ExtractedFieldCreateOrConnectWithoutRecordInput[]
+    createMany?: ExtractedFieldCreateManyRecordInputEnvelope
+    connect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+  }
+
+  export type FieldChangeUncheckedCreateNestedManyWithoutRecordInput = {
+    create?: XOR<FieldChangeCreateWithoutRecordInput, FieldChangeUncheckedCreateWithoutRecordInput> | FieldChangeCreateWithoutRecordInput[] | FieldChangeUncheckedCreateWithoutRecordInput[]
+    connectOrCreate?: FieldChangeCreateOrConnectWithoutRecordInput | FieldChangeCreateOrConnectWithoutRecordInput[]
+    createMany?: FieldChangeCreateManyRecordInputEnvelope
+    connect?: FieldChangeWhereUniqueInput | FieldChangeWhereUniqueInput[]
+  }
+
+  export type DocumentUpdateOneRequiredWithoutRecordsNestedInput = {
+    create?: XOR<DocumentCreateWithoutRecordsInput, DocumentUncheckedCreateWithoutRecordsInput>
+    connectOrCreate?: DocumentCreateOrConnectWithoutRecordsInput
+    upsert?: DocumentUpsertWithoutRecordsInput
+    connect?: DocumentWhereUniqueInput
+    update?: XOR<XOR<DocumentUpdateToOneWithWhereWithoutRecordsInput, DocumentUpdateWithoutRecordsInput>, DocumentUncheckedUpdateWithoutRecordsInput>
+  }
+
+  export type ExtractedFieldUpdateManyWithoutRecordNestedInput = {
+    create?: XOR<ExtractedFieldCreateWithoutRecordInput, ExtractedFieldUncheckedCreateWithoutRecordInput> | ExtractedFieldCreateWithoutRecordInput[] | ExtractedFieldUncheckedCreateWithoutRecordInput[]
+    connectOrCreate?: ExtractedFieldCreateOrConnectWithoutRecordInput | ExtractedFieldCreateOrConnectWithoutRecordInput[]
+    upsert?: ExtractedFieldUpsertWithWhereUniqueWithoutRecordInput | ExtractedFieldUpsertWithWhereUniqueWithoutRecordInput[]
+    createMany?: ExtractedFieldCreateManyRecordInputEnvelope
+    set?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+    disconnect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+    delete?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+    connect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+    update?: ExtractedFieldUpdateWithWhereUniqueWithoutRecordInput | ExtractedFieldUpdateWithWhereUniqueWithoutRecordInput[]
+    updateMany?: ExtractedFieldUpdateManyWithWhereWithoutRecordInput | ExtractedFieldUpdateManyWithWhereWithoutRecordInput[]
+    deleteMany?: ExtractedFieldScalarWhereInput | ExtractedFieldScalarWhereInput[]
+  }
+
+  export type FieldChangeUpdateManyWithoutRecordNestedInput = {
+    create?: XOR<FieldChangeCreateWithoutRecordInput, FieldChangeUncheckedCreateWithoutRecordInput> | FieldChangeCreateWithoutRecordInput[] | FieldChangeUncheckedCreateWithoutRecordInput[]
+    connectOrCreate?: FieldChangeCreateOrConnectWithoutRecordInput | FieldChangeCreateOrConnectWithoutRecordInput[]
+    upsert?: FieldChangeUpsertWithWhereUniqueWithoutRecordInput | FieldChangeUpsertWithWhereUniqueWithoutRecordInput[]
+    createMany?: FieldChangeCreateManyRecordInputEnvelope
+    set?: FieldChangeWhereUniqueInput | FieldChangeWhereUniqueInput[]
+    disconnect?: FieldChangeWhereUniqueInput | FieldChangeWhereUniqueInput[]
+    delete?: FieldChangeWhereUniqueInput | FieldChangeWhereUniqueInput[]
+    connect?: FieldChangeWhereUniqueInput | FieldChangeWhereUniqueInput[]
+    update?: FieldChangeUpdateWithWhereUniqueWithoutRecordInput | FieldChangeUpdateWithWhereUniqueWithoutRecordInput[]
+    updateMany?: FieldChangeUpdateManyWithWhereWithoutRecordInput | FieldChangeUpdateManyWithWhereWithoutRecordInput[]
+    deleteMany?: FieldChangeScalarWhereInput | FieldChangeScalarWhereInput[]
+  }
+
+  export type ExtractedFieldUncheckedUpdateManyWithoutRecordNestedInput = {
+    create?: XOR<ExtractedFieldCreateWithoutRecordInput, ExtractedFieldUncheckedCreateWithoutRecordInput> | ExtractedFieldCreateWithoutRecordInput[] | ExtractedFieldUncheckedCreateWithoutRecordInput[]
+    connectOrCreate?: ExtractedFieldCreateOrConnectWithoutRecordInput | ExtractedFieldCreateOrConnectWithoutRecordInput[]
+    upsert?: ExtractedFieldUpsertWithWhereUniqueWithoutRecordInput | ExtractedFieldUpsertWithWhereUniqueWithoutRecordInput[]
+    createMany?: ExtractedFieldCreateManyRecordInputEnvelope
+    set?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+    disconnect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+    delete?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+    connect?: ExtractedFieldWhereUniqueInput | ExtractedFieldWhereUniqueInput[]
+    update?: ExtractedFieldUpdateWithWhereUniqueWithoutRecordInput | ExtractedFieldUpdateWithWhereUniqueWithoutRecordInput[]
+    updateMany?: ExtractedFieldUpdateManyWithWhereWithoutRecordInput | ExtractedFieldUpdateManyWithWhereWithoutRecordInput[]
+    deleteMany?: ExtractedFieldScalarWhereInput | ExtractedFieldScalarWhereInput[]
+  }
+
+  export type FieldChangeUncheckedUpdateManyWithoutRecordNestedInput = {
+    create?: XOR<FieldChangeCreateWithoutRecordInput, FieldChangeUncheckedCreateWithoutRecordInput> | FieldChangeCreateWithoutRecordInput[] | FieldChangeUncheckedCreateWithoutRecordInput[]
+    connectOrCreate?: FieldChangeCreateOrConnectWithoutRecordInput | FieldChangeCreateOrConnectWithoutRecordInput[]
+    upsert?: FieldChangeUpsertWithWhereUniqueWithoutRecordInput | FieldChangeUpsertWithWhereUniqueWithoutRecordInput[]
+    createMany?: FieldChangeCreateManyRecordInputEnvelope
+    set?: FieldChangeWhereUniqueInput | FieldChangeWhereUniqueInput[]
+    disconnect?: FieldChangeWhereUniqueInput | FieldChangeWhereUniqueInput[]
+    delete?: FieldChangeWhereUniqueInput | FieldChangeWhereUniqueInput[]
+    connect?: FieldChangeWhereUniqueInput | FieldChangeWhereUniqueInput[]
+    update?: FieldChangeUpdateWithWhereUniqueWithoutRecordInput | FieldChangeUpdateWithWhereUniqueWithoutRecordInput[]
+    updateMany?: FieldChangeUpdateManyWithWhereWithoutRecordInput | FieldChangeUpdateManyWithWhereWithoutRecordInput[]
+    deleteMany?: FieldChangeScalarWhereInput | FieldChangeScalarWhereInput[]
+  }
+
+  export type DocumentRecordCreateNestedOneWithoutFieldsInput = {
+    create?: XOR<DocumentRecordCreateWithoutFieldsInput, DocumentRecordUncheckedCreateWithoutFieldsInput>
+    connectOrCreate?: DocumentRecordCreateOrConnectWithoutFieldsInput
+    connect?: DocumentRecordWhereUniqueInput
   }
 
   export type NullableFloatFieldUpdateOperationsInput = {
@@ -20613,12 +22661,12 @@ export namespace Prisma {
     divide?: number
   }
 
-  export type DocumentUpdateOneRequiredWithoutFieldsNestedInput = {
-    create?: XOR<DocumentCreateWithoutFieldsInput, DocumentUncheckedCreateWithoutFieldsInput>
-    connectOrCreate?: DocumentCreateOrConnectWithoutFieldsInput
-    upsert?: DocumentUpsertWithoutFieldsInput
-    connect?: DocumentWhereUniqueInput
-    update?: XOR<XOR<DocumentUpdateToOneWithWhereWithoutFieldsInput, DocumentUpdateWithoutFieldsInput>, DocumentUncheckedUpdateWithoutFieldsInput>
+  export type DocumentRecordUpdateOneRequiredWithoutFieldsNestedInput = {
+    create?: XOR<DocumentRecordCreateWithoutFieldsInput, DocumentRecordUncheckedCreateWithoutFieldsInput>
+    connectOrCreate?: DocumentRecordCreateOrConnectWithoutFieldsInput
+    upsert?: DocumentRecordUpsertWithoutFieldsInput
+    connect?: DocumentRecordWhereUniqueInput
+    update?: XOR<XOR<DocumentRecordUpdateToOneWithWhereWithoutFieldsInput, DocumentRecordUpdateWithoutFieldsInput>, DocumentRecordUncheckedUpdateWithoutFieldsInput>
   }
 
   export type DocumentCreateNestedOneWithoutExtraction_runsInput = {
@@ -20641,6 +22689,12 @@ export namespace Prisma {
     connect?: DocumentWhereUniqueInput
   }
 
+  export type DocumentRecordCreateNestedOneWithoutChangesInput = {
+    create?: XOR<DocumentRecordCreateWithoutChangesInput, DocumentRecordUncheckedCreateWithoutChangesInput>
+    connectOrCreate?: DocumentRecordCreateOrConnectWithoutChangesInput
+    connect?: DocumentRecordWhereUniqueInput
+  }
+
   export type EnumFieldChangeSourceFieldUpdateOperationsInput = {
     set?: $Enums.FieldChangeSource
   }
@@ -20651,6 +22705,16 @@ export namespace Prisma {
     upsert?: DocumentUpsertWithoutChangesInput
     connect?: DocumentWhereUniqueInput
     update?: XOR<XOR<DocumentUpdateToOneWithWhereWithoutChangesInput, DocumentUpdateWithoutChangesInput>, DocumentUncheckedUpdateWithoutChangesInput>
+  }
+
+  export type DocumentRecordUpdateOneWithoutChangesNestedInput = {
+    create?: XOR<DocumentRecordCreateWithoutChangesInput, DocumentRecordUncheckedCreateWithoutChangesInput>
+    connectOrCreate?: DocumentRecordCreateOrConnectWithoutChangesInput
+    upsert?: DocumentRecordUpsertWithoutChangesInput
+    disconnect?: DocumentRecordWhereInput | boolean
+    delete?: DocumentRecordWhereInput | boolean
+    connect?: DocumentRecordWhereUniqueInput
+    update?: XOR<XOR<DocumentRecordUpdateToOneWithWhereWithoutChangesInput, DocumentRecordUpdateWithoutChangesInput>, DocumentRecordUncheckedUpdateWithoutChangesInput>
   }
 
   export type BatchCreateNestedOneWithoutExportsInput = {
@@ -21177,6 +23241,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -21187,7 +23252,7 @@ export namespace Prisma {
     updated_at?: Date | string
     batch: BatchCreateNestedOneWithoutDocumentsInput
     pages?: DocumentPageCreateNestedManyWithoutDocumentInput
-    fields?: ExtractedFieldCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordCreateNestedManyWithoutDocumentInput
     extraction_runs?: ExtractionRunCreateNestedManyWithoutDocumentInput
     changes?: FieldChangeCreateNestedManyWithoutDocumentInput
   }
@@ -21210,6 +23275,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -21219,7 +23285,7 @@ export namespace Prisma {
     created_at?: Date | string
     updated_at?: Date | string
     pages?: DocumentPageUncheckedCreateNestedManyWithoutDocumentInput
-    fields?: ExtractedFieldUncheckedCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordUncheckedCreateNestedManyWithoutDocumentInput
     extraction_runs?: ExtractionRunUncheckedCreateNestedManyWithoutDocumentInput
     changes?: FieldChangeUncheckedCreateNestedManyWithoutDocumentInput
   }
@@ -21420,6 +23486,7 @@ export namespace Prisma {
     text_extracted_at?: DateTimeNullableFilter<"Document"> | Date | string | null
     processed_at?: DateTimeNullableFilter<"Document"> | Date | string | null
     approved_at?: DateTimeNullableFilter<"Document"> | Date | string | null
+    record_count?: IntFilter<"Document"> | number
     issues?: JsonFilter<"Document">
     error_count?: IntFilter<"Document"> | number
     warning_count?: IntFilter<"Document"> | number
@@ -21928,6 +23995,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -21938,7 +24006,7 @@ export namespace Prisma {
     updated_at?: Date | string
     user: UserCreateNestedOneWithoutDocumentsInput
     pages?: DocumentPageCreateNestedManyWithoutDocumentInput
-    fields?: ExtractedFieldCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordCreateNestedManyWithoutDocumentInput
     extraction_runs?: ExtractionRunCreateNestedManyWithoutDocumentInput
     changes?: FieldChangeCreateNestedManyWithoutDocumentInput
   }
@@ -21961,6 +24029,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -21970,7 +24039,7 @@ export namespace Prisma {
     created_at?: Date | string
     updated_at?: Date | string
     pages?: DocumentPageUncheckedCreateNestedManyWithoutDocumentInput
-    fields?: ExtractedFieldUncheckedCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordUncheckedCreateNestedManyWithoutDocumentInput
     extraction_runs?: ExtractionRunUncheckedCreateNestedManyWithoutDocumentInput
     changes?: FieldChangeUncheckedCreateNestedManyWithoutDocumentInput
   }
@@ -22211,41 +24280,49 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
-  export type ExtractedFieldCreateWithoutDocumentInput = {
+  export type DocumentRecordCreateWithoutDocumentInput = {
     id?: string
-    column_key: string
-    ai_value?: string | null
-    value?: string | null
-    confidence?: number | null
+    batch_id: string
+    position: number
+    label: string
     page_number?: number | null
-    source_label?: string | null
-    mapping_uncertain?: boolean
-    is_edited?: boolean
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: number
+    warning_count?: number
+    missing_count?: number
+    low_confidence_count?: number
+    is_duplicate?: boolean
     created_at?: Date | string
     updated_at?: Date | string
+    fields?: ExtractedFieldCreateNestedManyWithoutRecordInput
+    changes?: FieldChangeCreateNestedManyWithoutRecordInput
   }
 
-  export type ExtractedFieldUncheckedCreateWithoutDocumentInput = {
+  export type DocumentRecordUncheckedCreateWithoutDocumentInput = {
     id?: string
-    column_key: string
-    ai_value?: string | null
-    value?: string | null
-    confidence?: number | null
+    batch_id: string
+    position: number
+    label: string
     page_number?: number | null
-    source_label?: string | null
-    mapping_uncertain?: boolean
-    is_edited?: boolean
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: number
+    warning_count?: number
+    missing_count?: number
+    low_confidence_count?: number
+    is_duplicate?: boolean
     created_at?: Date | string
     updated_at?: Date | string
+    fields?: ExtractedFieldUncheckedCreateNestedManyWithoutRecordInput
+    changes?: FieldChangeUncheckedCreateNestedManyWithoutRecordInput
   }
 
-  export type ExtractedFieldCreateOrConnectWithoutDocumentInput = {
-    where: ExtractedFieldWhereUniqueInput
-    create: XOR<ExtractedFieldCreateWithoutDocumentInput, ExtractedFieldUncheckedCreateWithoutDocumentInput>
+  export type DocumentRecordCreateOrConnectWithoutDocumentInput = {
+    where: DocumentRecordWhereUniqueInput
+    create: XOR<DocumentRecordCreateWithoutDocumentInput, DocumentRecordUncheckedCreateWithoutDocumentInput>
   }
 
-  export type ExtractedFieldCreateManyDocumentInputEnvelope = {
-    data: ExtractedFieldCreateManyDocumentInput | ExtractedFieldCreateManyDocumentInput[]
+  export type DocumentRecordCreateManyDocumentInputEnvelope = {
+    data: DocumentRecordCreateManyDocumentInput | DocumentRecordCreateManyDocumentInput[]
     skipDuplicates?: boolean
   }
 
@@ -22283,6 +24360,7 @@ export namespace Prisma {
 
   export type FieldChangeCreateWithoutDocumentInput = {
     id?: string
+    record_position?: number | null
     batch_id: string
     user_id?: string | null
     column_key: string
@@ -22291,10 +24369,13 @@ export namespace Prisma {
     new_value?: string | null
     source: $Enums.FieldChangeSource
     created_at?: Date | string
+    record?: DocumentRecordCreateNestedOneWithoutChangesInput
   }
 
   export type FieldChangeUncheckedCreateWithoutDocumentInput = {
     id?: string
+    record_id?: string | null
+    record_position?: number | null
     batch_id: string
     user_id?: string | null
     column_key: string
@@ -22420,38 +24501,40 @@ export namespace Prisma {
     source?: EnumPageTextSourceFilter<"DocumentPage"> | $Enums.PageTextSource
   }
 
-  export type ExtractedFieldUpsertWithWhereUniqueWithoutDocumentInput = {
-    where: ExtractedFieldWhereUniqueInput
-    update: XOR<ExtractedFieldUpdateWithoutDocumentInput, ExtractedFieldUncheckedUpdateWithoutDocumentInput>
-    create: XOR<ExtractedFieldCreateWithoutDocumentInput, ExtractedFieldUncheckedCreateWithoutDocumentInput>
+  export type DocumentRecordUpsertWithWhereUniqueWithoutDocumentInput = {
+    where: DocumentRecordWhereUniqueInput
+    update: XOR<DocumentRecordUpdateWithoutDocumentInput, DocumentRecordUncheckedUpdateWithoutDocumentInput>
+    create: XOR<DocumentRecordCreateWithoutDocumentInput, DocumentRecordUncheckedCreateWithoutDocumentInput>
   }
 
-  export type ExtractedFieldUpdateWithWhereUniqueWithoutDocumentInput = {
-    where: ExtractedFieldWhereUniqueInput
-    data: XOR<ExtractedFieldUpdateWithoutDocumentInput, ExtractedFieldUncheckedUpdateWithoutDocumentInput>
+  export type DocumentRecordUpdateWithWhereUniqueWithoutDocumentInput = {
+    where: DocumentRecordWhereUniqueInput
+    data: XOR<DocumentRecordUpdateWithoutDocumentInput, DocumentRecordUncheckedUpdateWithoutDocumentInput>
   }
 
-  export type ExtractedFieldUpdateManyWithWhereWithoutDocumentInput = {
-    where: ExtractedFieldScalarWhereInput
-    data: XOR<ExtractedFieldUpdateManyMutationInput, ExtractedFieldUncheckedUpdateManyWithoutDocumentInput>
+  export type DocumentRecordUpdateManyWithWhereWithoutDocumentInput = {
+    where: DocumentRecordScalarWhereInput
+    data: XOR<DocumentRecordUpdateManyMutationInput, DocumentRecordUncheckedUpdateManyWithoutDocumentInput>
   }
 
-  export type ExtractedFieldScalarWhereInput = {
-    AND?: ExtractedFieldScalarWhereInput | ExtractedFieldScalarWhereInput[]
-    OR?: ExtractedFieldScalarWhereInput[]
-    NOT?: ExtractedFieldScalarWhereInput | ExtractedFieldScalarWhereInput[]
-    id?: StringFilter<"ExtractedField"> | string
-    document_id?: StringFilter<"ExtractedField"> | string
-    column_key?: StringFilter<"ExtractedField"> | string
-    ai_value?: StringNullableFilter<"ExtractedField"> | string | null
-    value?: StringNullableFilter<"ExtractedField"> | string | null
-    confidence?: FloatNullableFilter<"ExtractedField"> | number | null
-    page_number?: IntNullableFilter<"ExtractedField"> | number | null
-    source_label?: StringNullableFilter<"ExtractedField"> | string | null
-    mapping_uncertain?: BoolFilter<"ExtractedField"> | boolean
-    is_edited?: BoolFilter<"ExtractedField"> | boolean
-    created_at?: DateTimeFilter<"ExtractedField"> | Date | string
-    updated_at?: DateTimeFilter<"ExtractedField"> | Date | string
+  export type DocumentRecordScalarWhereInput = {
+    AND?: DocumentRecordScalarWhereInput | DocumentRecordScalarWhereInput[]
+    OR?: DocumentRecordScalarWhereInput[]
+    NOT?: DocumentRecordScalarWhereInput | DocumentRecordScalarWhereInput[]
+    id?: StringFilter<"DocumentRecord"> | string
+    document_id?: StringFilter<"DocumentRecord"> | string
+    batch_id?: StringFilter<"DocumentRecord"> | string
+    position?: IntFilter<"DocumentRecord"> | number
+    label?: StringFilter<"DocumentRecord"> | string
+    page_number?: IntNullableFilter<"DocumentRecord"> | number | null
+    issues?: JsonFilter<"DocumentRecord">
+    error_count?: IntFilter<"DocumentRecord"> | number
+    warning_count?: IntFilter<"DocumentRecord"> | number
+    missing_count?: IntFilter<"DocumentRecord"> | number
+    low_confidence_count?: IntFilter<"DocumentRecord"> | number
+    is_duplicate?: BoolFilter<"DocumentRecord"> | boolean
+    created_at?: DateTimeFilter<"DocumentRecord"> | Date | string
+    updated_at?: DateTimeFilter<"DocumentRecord"> | Date | string
   }
 
   export type ExtractionRunUpsertWithWhereUniqueWithoutDocumentInput = {
@@ -22507,6 +24590,8 @@ export namespace Prisma {
     NOT?: FieldChangeScalarWhereInput | FieldChangeScalarWhereInput[]
     id?: StringFilter<"FieldChange"> | string
     document_id?: StringFilter<"FieldChange"> | string
+    record_id?: StringNullableFilter<"FieldChange"> | string | null
+    record_position?: IntNullableFilter<"FieldChange"> | number | null
     batch_id?: StringFilter<"FieldChange"> | string
     user_id?: StringNullableFilter<"FieldChange"> | string | null
     column_key?: StringFilter<"FieldChange"> | string
@@ -22534,6 +24619,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -22544,7 +24630,7 @@ export namespace Prisma {
     updated_at?: Date | string
     batch: BatchCreateNestedOneWithoutDocumentsInput
     user: UserCreateNestedOneWithoutDocumentsInput
-    fields?: ExtractedFieldCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordCreateNestedManyWithoutDocumentInput
     extraction_runs?: ExtractionRunCreateNestedManyWithoutDocumentInput
     changes?: FieldChangeCreateNestedManyWithoutDocumentInput
   }
@@ -22568,6 +24654,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -22576,7 +24663,7 @@ export namespace Prisma {
     is_duplicate?: boolean
     created_at?: Date | string
     updated_at?: Date | string
-    fields?: ExtractedFieldUncheckedCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordUncheckedCreateNestedManyWithoutDocumentInput
     extraction_runs?: ExtractionRunUncheckedCreateNestedManyWithoutDocumentInput
     changes?: FieldChangeUncheckedCreateNestedManyWithoutDocumentInput
   }
@@ -22614,6 +24701,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -22624,7 +24712,7 @@ export namespace Prisma {
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
     batch?: BatchUpdateOneRequiredWithoutDocumentsNestedInput
     user?: UserUpdateOneRequiredWithoutDocumentsNestedInput
-    fields?: ExtractedFieldUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUpdateManyWithoutDocumentNestedInput
   }
@@ -22648,6 +24736,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -22656,12 +24745,12 @@ export namespace Prisma {
     is_duplicate?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
-    fields?: ExtractedFieldUncheckedUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUncheckedUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUncheckedUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUncheckedUpdateManyWithoutDocumentNestedInput
   }
 
-  export type DocumentCreateWithoutFieldsInput = {
+  export type DocumentCreateWithoutRecordsInput = {
     id?: string
     file_name: string
     mime_type: string
@@ -22678,6 +24767,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -22693,7 +24783,7 @@ export namespace Prisma {
     changes?: FieldChangeCreateNestedManyWithoutDocumentInput
   }
 
-  export type DocumentUncheckedCreateWithoutFieldsInput = {
+  export type DocumentUncheckedCreateWithoutRecordsInput = {
     id?: string
     batch_id: string
     user_id: string
@@ -22712,6 +24802,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -22725,23 +24816,99 @@ export namespace Prisma {
     changes?: FieldChangeUncheckedCreateNestedManyWithoutDocumentInput
   }
 
-  export type DocumentCreateOrConnectWithoutFieldsInput = {
+  export type DocumentCreateOrConnectWithoutRecordsInput = {
     where: DocumentWhereUniqueInput
-    create: XOR<DocumentCreateWithoutFieldsInput, DocumentUncheckedCreateWithoutFieldsInput>
+    create: XOR<DocumentCreateWithoutRecordsInput, DocumentUncheckedCreateWithoutRecordsInput>
   }
 
-  export type DocumentUpsertWithoutFieldsInput = {
-    update: XOR<DocumentUpdateWithoutFieldsInput, DocumentUncheckedUpdateWithoutFieldsInput>
-    create: XOR<DocumentCreateWithoutFieldsInput, DocumentUncheckedCreateWithoutFieldsInput>
+  export type ExtractedFieldCreateWithoutRecordInput = {
+    id?: string
+    column_key: string
+    ai_value?: string | null
+    value?: string | null
+    confidence?: number | null
+    page_number?: number | null
+    source_label?: string | null
+    mapping_uncertain?: boolean
+    is_edited?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type ExtractedFieldUncheckedCreateWithoutRecordInput = {
+    id?: string
+    column_key: string
+    ai_value?: string | null
+    value?: string | null
+    confidence?: number | null
+    page_number?: number | null
+    source_label?: string | null
+    mapping_uncertain?: boolean
+    is_edited?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type ExtractedFieldCreateOrConnectWithoutRecordInput = {
+    where: ExtractedFieldWhereUniqueInput
+    create: XOR<ExtractedFieldCreateWithoutRecordInput, ExtractedFieldUncheckedCreateWithoutRecordInput>
+  }
+
+  export type ExtractedFieldCreateManyRecordInputEnvelope = {
+    data: ExtractedFieldCreateManyRecordInput | ExtractedFieldCreateManyRecordInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type FieldChangeCreateWithoutRecordInput = {
+    id?: string
+    record_position?: number | null
+    batch_id: string
+    user_id?: string | null
+    column_key: string
+    column_name: string
+    old_value?: string | null
+    new_value?: string | null
+    source: $Enums.FieldChangeSource
+    created_at?: Date | string
+    document: DocumentCreateNestedOneWithoutChangesInput
+  }
+
+  export type FieldChangeUncheckedCreateWithoutRecordInput = {
+    id?: string
+    document_id: string
+    record_position?: number | null
+    batch_id: string
+    user_id?: string | null
+    column_key: string
+    column_name: string
+    old_value?: string | null
+    new_value?: string | null
+    source: $Enums.FieldChangeSource
+    created_at?: Date | string
+  }
+
+  export type FieldChangeCreateOrConnectWithoutRecordInput = {
+    where: FieldChangeWhereUniqueInput
+    create: XOR<FieldChangeCreateWithoutRecordInput, FieldChangeUncheckedCreateWithoutRecordInput>
+  }
+
+  export type FieldChangeCreateManyRecordInputEnvelope = {
+    data: FieldChangeCreateManyRecordInput | FieldChangeCreateManyRecordInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type DocumentUpsertWithoutRecordsInput = {
+    update: XOR<DocumentUpdateWithoutRecordsInput, DocumentUncheckedUpdateWithoutRecordsInput>
+    create: XOR<DocumentCreateWithoutRecordsInput, DocumentUncheckedCreateWithoutRecordsInput>
     where?: DocumentWhereInput
   }
 
-  export type DocumentUpdateToOneWithWhereWithoutFieldsInput = {
+  export type DocumentUpdateToOneWithWhereWithoutRecordsInput = {
     where?: DocumentWhereInput
-    data: XOR<DocumentUpdateWithoutFieldsInput, DocumentUncheckedUpdateWithoutFieldsInput>
+    data: XOR<DocumentUpdateWithoutRecordsInput, DocumentUncheckedUpdateWithoutRecordsInput>
   }
 
-  export type DocumentUpdateWithoutFieldsInput = {
+  export type DocumentUpdateWithoutRecordsInput = {
     id?: StringFieldUpdateOperationsInput | string
     file_name?: StringFieldUpdateOperationsInput | string
     mime_type?: StringFieldUpdateOperationsInput | string
@@ -22758,6 +24925,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -22773,7 +24941,7 @@ export namespace Prisma {
     changes?: FieldChangeUpdateManyWithoutDocumentNestedInput
   }
 
-  export type DocumentUncheckedUpdateWithoutFieldsInput = {
+  export type DocumentUncheckedUpdateWithoutRecordsInput = {
     id?: StringFieldUpdateOperationsInput | string
     batch_id?: StringFieldUpdateOperationsInput | string
     user_id?: StringFieldUpdateOperationsInput | string
@@ -22792,6 +24960,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -22803,6 +24972,144 @@ export namespace Prisma {
     pages?: DocumentPageUncheckedUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUncheckedUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUncheckedUpdateManyWithoutDocumentNestedInput
+  }
+
+  export type ExtractedFieldUpsertWithWhereUniqueWithoutRecordInput = {
+    where: ExtractedFieldWhereUniqueInput
+    update: XOR<ExtractedFieldUpdateWithoutRecordInput, ExtractedFieldUncheckedUpdateWithoutRecordInput>
+    create: XOR<ExtractedFieldCreateWithoutRecordInput, ExtractedFieldUncheckedCreateWithoutRecordInput>
+  }
+
+  export type ExtractedFieldUpdateWithWhereUniqueWithoutRecordInput = {
+    where: ExtractedFieldWhereUniqueInput
+    data: XOR<ExtractedFieldUpdateWithoutRecordInput, ExtractedFieldUncheckedUpdateWithoutRecordInput>
+  }
+
+  export type ExtractedFieldUpdateManyWithWhereWithoutRecordInput = {
+    where: ExtractedFieldScalarWhereInput
+    data: XOR<ExtractedFieldUpdateManyMutationInput, ExtractedFieldUncheckedUpdateManyWithoutRecordInput>
+  }
+
+  export type ExtractedFieldScalarWhereInput = {
+    AND?: ExtractedFieldScalarWhereInput | ExtractedFieldScalarWhereInput[]
+    OR?: ExtractedFieldScalarWhereInput[]
+    NOT?: ExtractedFieldScalarWhereInput | ExtractedFieldScalarWhereInput[]
+    id?: StringFilter<"ExtractedField"> | string
+    record_id?: StringFilter<"ExtractedField"> | string
+    column_key?: StringFilter<"ExtractedField"> | string
+    ai_value?: StringNullableFilter<"ExtractedField"> | string | null
+    value?: StringNullableFilter<"ExtractedField"> | string | null
+    confidence?: FloatNullableFilter<"ExtractedField"> | number | null
+    page_number?: IntNullableFilter<"ExtractedField"> | number | null
+    source_label?: StringNullableFilter<"ExtractedField"> | string | null
+    mapping_uncertain?: BoolFilter<"ExtractedField"> | boolean
+    is_edited?: BoolFilter<"ExtractedField"> | boolean
+    created_at?: DateTimeFilter<"ExtractedField"> | Date | string
+    updated_at?: DateTimeFilter<"ExtractedField"> | Date | string
+  }
+
+  export type FieldChangeUpsertWithWhereUniqueWithoutRecordInput = {
+    where: FieldChangeWhereUniqueInput
+    update: XOR<FieldChangeUpdateWithoutRecordInput, FieldChangeUncheckedUpdateWithoutRecordInput>
+    create: XOR<FieldChangeCreateWithoutRecordInput, FieldChangeUncheckedCreateWithoutRecordInput>
+  }
+
+  export type FieldChangeUpdateWithWhereUniqueWithoutRecordInput = {
+    where: FieldChangeWhereUniqueInput
+    data: XOR<FieldChangeUpdateWithoutRecordInput, FieldChangeUncheckedUpdateWithoutRecordInput>
+  }
+
+  export type FieldChangeUpdateManyWithWhereWithoutRecordInput = {
+    where: FieldChangeScalarWhereInput
+    data: XOR<FieldChangeUpdateManyMutationInput, FieldChangeUncheckedUpdateManyWithoutRecordInput>
+  }
+
+  export type DocumentRecordCreateWithoutFieldsInput = {
+    id?: string
+    batch_id: string
+    position: number
+    label: string
+    page_number?: number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: number
+    warning_count?: number
+    missing_count?: number
+    low_confidence_count?: number
+    is_duplicate?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+    document: DocumentCreateNestedOneWithoutRecordsInput
+    changes?: FieldChangeCreateNestedManyWithoutRecordInput
+  }
+
+  export type DocumentRecordUncheckedCreateWithoutFieldsInput = {
+    id?: string
+    document_id: string
+    batch_id: string
+    position: number
+    label: string
+    page_number?: number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: number
+    warning_count?: number
+    missing_count?: number
+    low_confidence_count?: number
+    is_duplicate?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+    changes?: FieldChangeUncheckedCreateNestedManyWithoutRecordInput
+  }
+
+  export type DocumentRecordCreateOrConnectWithoutFieldsInput = {
+    where: DocumentRecordWhereUniqueInput
+    create: XOR<DocumentRecordCreateWithoutFieldsInput, DocumentRecordUncheckedCreateWithoutFieldsInput>
+  }
+
+  export type DocumentRecordUpsertWithoutFieldsInput = {
+    update: XOR<DocumentRecordUpdateWithoutFieldsInput, DocumentRecordUncheckedUpdateWithoutFieldsInput>
+    create: XOR<DocumentRecordCreateWithoutFieldsInput, DocumentRecordUncheckedCreateWithoutFieldsInput>
+    where?: DocumentRecordWhereInput
+  }
+
+  export type DocumentRecordUpdateToOneWithWhereWithoutFieldsInput = {
+    where?: DocumentRecordWhereInput
+    data: XOR<DocumentRecordUpdateWithoutFieldsInput, DocumentRecordUncheckedUpdateWithoutFieldsInput>
+  }
+
+  export type DocumentRecordUpdateWithoutFieldsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    document?: DocumentUpdateOneRequiredWithoutRecordsNestedInput
+    changes?: FieldChangeUpdateManyWithoutRecordNestedInput
+  }
+
+  export type DocumentRecordUncheckedUpdateWithoutFieldsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    document_id?: StringFieldUpdateOperationsInput | string
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    changes?: FieldChangeUncheckedUpdateManyWithoutRecordNestedInput
   }
 
   export type DocumentCreateWithoutExtraction_runsInput = {
@@ -22822,6 +25129,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -22833,7 +25141,7 @@ export namespace Prisma {
     batch: BatchCreateNestedOneWithoutDocumentsInput
     user: UserCreateNestedOneWithoutDocumentsInput
     pages?: DocumentPageCreateNestedManyWithoutDocumentInput
-    fields?: ExtractedFieldCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordCreateNestedManyWithoutDocumentInput
     changes?: FieldChangeCreateNestedManyWithoutDocumentInput
   }
 
@@ -22856,6 +25164,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -22865,7 +25174,7 @@ export namespace Prisma {
     created_at?: Date | string
     updated_at?: Date | string
     pages?: DocumentPageUncheckedCreateNestedManyWithoutDocumentInput
-    fields?: ExtractedFieldUncheckedCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordUncheckedCreateNestedManyWithoutDocumentInput
     changes?: FieldChangeUncheckedCreateNestedManyWithoutDocumentInput
   }
 
@@ -22902,6 +25211,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -22913,7 +25223,7 @@ export namespace Prisma {
     batch?: BatchUpdateOneRequiredWithoutDocumentsNestedInput
     user?: UserUpdateOneRequiredWithoutDocumentsNestedInput
     pages?: DocumentPageUpdateManyWithoutDocumentNestedInput
-    fields?: ExtractedFieldUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUpdateManyWithoutDocumentNestedInput
   }
 
@@ -22936,6 +25246,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -22945,7 +25256,7 @@ export namespace Prisma {
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
     pages?: DocumentPageUncheckedUpdateManyWithoutDocumentNestedInput
-    fields?: ExtractedFieldUncheckedUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUncheckedUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUncheckedUpdateManyWithoutDocumentNestedInput
   }
 
@@ -22966,6 +25277,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -22977,7 +25289,7 @@ export namespace Prisma {
     batch: BatchCreateNestedOneWithoutDocumentsInput
     user: UserCreateNestedOneWithoutDocumentsInput
     pages?: DocumentPageCreateNestedManyWithoutDocumentInput
-    fields?: ExtractedFieldCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordCreateNestedManyWithoutDocumentInput
     extraction_runs?: ExtractionRunCreateNestedManyWithoutDocumentInput
   }
 
@@ -23000,6 +25312,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -23009,13 +25322,54 @@ export namespace Prisma {
     created_at?: Date | string
     updated_at?: Date | string
     pages?: DocumentPageUncheckedCreateNestedManyWithoutDocumentInput
-    fields?: ExtractedFieldUncheckedCreateNestedManyWithoutDocumentInput
+    records?: DocumentRecordUncheckedCreateNestedManyWithoutDocumentInput
     extraction_runs?: ExtractionRunUncheckedCreateNestedManyWithoutDocumentInput
   }
 
   export type DocumentCreateOrConnectWithoutChangesInput = {
     where: DocumentWhereUniqueInput
     create: XOR<DocumentCreateWithoutChangesInput, DocumentUncheckedCreateWithoutChangesInput>
+  }
+
+  export type DocumentRecordCreateWithoutChangesInput = {
+    id?: string
+    batch_id: string
+    position: number
+    label: string
+    page_number?: number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: number
+    warning_count?: number
+    missing_count?: number
+    low_confidence_count?: number
+    is_duplicate?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+    document: DocumentCreateNestedOneWithoutRecordsInput
+    fields?: ExtractedFieldCreateNestedManyWithoutRecordInput
+  }
+
+  export type DocumentRecordUncheckedCreateWithoutChangesInput = {
+    id?: string
+    document_id: string
+    batch_id: string
+    position: number
+    label: string
+    page_number?: number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: number
+    warning_count?: number
+    missing_count?: number
+    low_confidence_count?: number
+    is_duplicate?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+    fields?: ExtractedFieldUncheckedCreateNestedManyWithoutRecordInput
+  }
+
+  export type DocumentRecordCreateOrConnectWithoutChangesInput = {
+    where: DocumentRecordWhereUniqueInput
+    create: XOR<DocumentRecordCreateWithoutChangesInput, DocumentRecordUncheckedCreateWithoutChangesInput>
   }
 
   export type DocumentUpsertWithoutChangesInput = {
@@ -23046,6 +25400,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -23057,7 +25412,7 @@ export namespace Prisma {
     batch?: BatchUpdateOneRequiredWithoutDocumentsNestedInput
     user?: UserUpdateOneRequiredWithoutDocumentsNestedInput
     pages?: DocumentPageUpdateManyWithoutDocumentNestedInput
-    fields?: ExtractedFieldUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUpdateManyWithoutDocumentNestedInput
   }
 
@@ -23080,6 +25435,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -23089,8 +25445,55 @@ export namespace Prisma {
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
     pages?: DocumentPageUncheckedUpdateManyWithoutDocumentNestedInput
-    fields?: ExtractedFieldUncheckedUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUncheckedUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUncheckedUpdateManyWithoutDocumentNestedInput
+  }
+
+  export type DocumentRecordUpsertWithoutChangesInput = {
+    update: XOR<DocumentRecordUpdateWithoutChangesInput, DocumentRecordUncheckedUpdateWithoutChangesInput>
+    create: XOR<DocumentRecordCreateWithoutChangesInput, DocumentRecordUncheckedCreateWithoutChangesInput>
+    where?: DocumentRecordWhereInput
+  }
+
+  export type DocumentRecordUpdateToOneWithWhereWithoutChangesInput = {
+    where?: DocumentRecordWhereInput
+    data: XOR<DocumentRecordUpdateWithoutChangesInput, DocumentRecordUncheckedUpdateWithoutChangesInput>
+  }
+
+  export type DocumentRecordUpdateWithoutChangesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    document?: DocumentUpdateOneRequiredWithoutRecordsNestedInput
+    fields?: ExtractedFieldUpdateManyWithoutRecordNestedInput
+  }
+
+  export type DocumentRecordUncheckedUpdateWithoutChangesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    document_id?: StringFieldUpdateOperationsInput | string
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    fields?: ExtractedFieldUncheckedUpdateManyWithoutRecordNestedInput
   }
 
   export type BatchCreateWithoutExportsInput = {
@@ -23291,6 +25694,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -23445,6 +25849,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -23455,7 +25860,7 @@ export namespace Prisma {
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
     batch?: BatchUpdateOneRequiredWithoutDocumentsNestedInput
     pages?: DocumentPageUpdateManyWithoutDocumentNestedInput
-    fields?: ExtractedFieldUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUpdateManyWithoutDocumentNestedInput
   }
@@ -23478,6 +25883,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -23487,7 +25893,7 @@ export namespace Prisma {
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
     pages?: DocumentPageUncheckedUpdateManyWithoutDocumentNestedInput
-    fields?: ExtractedFieldUncheckedUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUncheckedUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUncheckedUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUncheckedUpdateManyWithoutDocumentNestedInput
   }
@@ -23510,6 +25916,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -23663,6 +26070,7 @@ export namespace Prisma {
     text_extracted_at?: Date | string | null
     processed_at?: Date | string | null
     approved_at?: Date | string | null
+    record_count?: number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: number
     warning_count?: number
@@ -23701,6 +26109,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -23711,7 +26120,7 @@ export namespace Prisma {
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutDocumentsNestedInput
     pages?: DocumentPageUpdateManyWithoutDocumentNestedInput
-    fields?: ExtractedFieldUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUpdateManyWithoutDocumentNestedInput
   }
@@ -23734,6 +26143,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -23743,7 +26153,7 @@ export namespace Prisma {
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
     pages?: DocumentPageUncheckedUpdateManyWithoutDocumentNestedInput
-    fields?: ExtractedFieldUncheckedUpdateManyWithoutDocumentNestedInput
+    records?: DocumentRecordUncheckedUpdateManyWithoutDocumentNestedInput
     extraction_runs?: ExtractionRunUncheckedUpdateManyWithoutDocumentNestedInput
     changes?: FieldChangeUncheckedUpdateManyWithoutDocumentNestedInput
   }
@@ -23766,6 +26176,7 @@ export namespace Prisma {
     text_extracted_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processed_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     approved_at?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    record_count?: IntFieldUpdateOperationsInput | number
     issues?: JsonNullValueInput | InputJsonValue
     error_count?: IntFieldUpdateOperationsInput | number
     warning_count?: IntFieldUpdateOperationsInput | number
@@ -23816,16 +26227,18 @@ export namespace Prisma {
     source: $Enums.PageTextSource
   }
 
-  export type ExtractedFieldCreateManyDocumentInput = {
+  export type DocumentRecordCreateManyDocumentInput = {
     id?: string
-    column_key: string
-    ai_value?: string | null
-    value?: string | null
-    confidence?: number | null
+    batch_id: string
+    position: number
+    label: string
     page_number?: number | null
-    source_label?: string | null
-    mapping_uncertain?: boolean
-    is_edited?: boolean
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: number
+    warning_count?: number
+    missing_count?: number
+    low_confidence_count?: number
+    is_duplicate?: boolean
     created_at?: Date | string
     updated_at?: Date | string
   }
@@ -23843,6 +26256,8 @@ export namespace Prisma {
 
   export type FieldChangeCreateManyDocumentInput = {
     id?: string
+    record_id?: string | null
+    record_position?: number | null
     batch_id: string
     user_id?: string | null
     column_key: string
@@ -23874,44 +26289,54 @@ export namespace Prisma {
     source?: EnumPageTextSourceFieldUpdateOperationsInput | $Enums.PageTextSource
   }
 
-  export type ExtractedFieldUpdateWithoutDocumentInput = {
+  export type DocumentRecordUpdateWithoutDocumentInput = {
     id?: StringFieldUpdateOperationsInput | string
-    column_key?: StringFieldUpdateOperationsInput | string
-    ai_value?: NullableStringFieldUpdateOperationsInput | string | null
-    value?: NullableStringFieldUpdateOperationsInput | string | null
-    confidence?: NullableFloatFieldUpdateOperationsInput | number | null
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
     page_number?: NullableIntFieldUpdateOperationsInput | number | null
-    source_label?: NullableStringFieldUpdateOperationsInput | string | null
-    mapping_uncertain?: BoolFieldUpdateOperationsInput | boolean
-    is_edited?: BoolFieldUpdateOperationsInput | boolean
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    fields?: ExtractedFieldUpdateManyWithoutRecordNestedInput
+    changes?: FieldChangeUpdateManyWithoutRecordNestedInput
   }
 
-  export type ExtractedFieldUncheckedUpdateWithoutDocumentInput = {
+  export type DocumentRecordUncheckedUpdateWithoutDocumentInput = {
     id?: StringFieldUpdateOperationsInput | string
-    column_key?: StringFieldUpdateOperationsInput | string
-    ai_value?: NullableStringFieldUpdateOperationsInput | string | null
-    value?: NullableStringFieldUpdateOperationsInput | string | null
-    confidence?: NullableFloatFieldUpdateOperationsInput | number | null
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
     page_number?: NullableIntFieldUpdateOperationsInput | number | null
-    source_label?: NullableStringFieldUpdateOperationsInput | string | null
-    mapping_uncertain?: BoolFieldUpdateOperationsInput | boolean
-    is_edited?: BoolFieldUpdateOperationsInput | boolean
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    fields?: ExtractedFieldUncheckedUpdateManyWithoutRecordNestedInput
+    changes?: FieldChangeUncheckedUpdateManyWithoutRecordNestedInput
   }
 
-  export type ExtractedFieldUncheckedUpdateManyWithoutDocumentInput = {
+  export type DocumentRecordUncheckedUpdateManyWithoutDocumentInput = {
     id?: StringFieldUpdateOperationsInput | string
-    column_key?: StringFieldUpdateOperationsInput | string
-    ai_value?: NullableStringFieldUpdateOperationsInput | string | null
-    value?: NullableStringFieldUpdateOperationsInput | string | null
-    confidence?: NullableFloatFieldUpdateOperationsInput | number | null
+    batch_id?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
     page_number?: NullableIntFieldUpdateOperationsInput | number | null
-    source_label?: NullableStringFieldUpdateOperationsInput | string | null
-    mapping_uncertain?: BoolFieldUpdateOperationsInput | boolean
-    is_edited?: BoolFieldUpdateOperationsInput | boolean
+    issues?: JsonNullValueInput | InputJsonValue
+    error_count?: IntFieldUpdateOperationsInput | number
+    warning_count?: IntFieldUpdateOperationsInput | number
+    missing_count?: IntFieldUpdateOperationsInput | number
+    low_confidence_count?: IntFieldUpdateOperationsInput | number
+    is_duplicate?: BoolFieldUpdateOperationsInput | boolean
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -23951,6 +26376,7 @@ export namespace Prisma {
 
   export type FieldChangeUpdateWithoutDocumentInput = {
     id?: StringFieldUpdateOperationsInput | string
+    record_position?: NullableIntFieldUpdateOperationsInput | number | null
     batch_id?: StringFieldUpdateOperationsInput | string
     user_id?: NullableStringFieldUpdateOperationsInput | string | null
     column_key?: StringFieldUpdateOperationsInput | string
@@ -23959,10 +26385,13 @@ export namespace Prisma {
     new_value?: NullableStringFieldUpdateOperationsInput | string | null
     source?: EnumFieldChangeSourceFieldUpdateOperationsInput | $Enums.FieldChangeSource
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    record?: DocumentRecordUpdateOneWithoutChangesNestedInput
   }
 
   export type FieldChangeUncheckedUpdateWithoutDocumentInput = {
     id?: StringFieldUpdateOperationsInput | string
+    record_id?: NullableStringFieldUpdateOperationsInput | string | null
+    record_position?: NullableIntFieldUpdateOperationsInput | number | null
     batch_id?: StringFieldUpdateOperationsInput | string
     user_id?: NullableStringFieldUpdateOperationsInput | string | null
     column_key?: StringFieldUpdateOperationsInput | string
@@ -23975,6 +26404,120 @@ export namespace Prisma {
 
   export type FieldChangeUncheckedUpdateManyWithoutDocumentInput = {
     id?: StringFieldUpdateOperationsInput | string
+    record_id?: NullableStringFieldUpdateOperationsInput | string | null
+    record_position?: NullableIntFieldUpdateOperationsInput | number | null
+    batch_id?: StringFieldUpdateOperationsInput | string
+    user_id?: NullableStringFieldUpdateOperationsInput | string | null
+    column_key?: StringFieldUpdateOperationsInput | string
+    column_name?: StringFieldUpdateOperationsInput | string
+    old_value?: NullableStringFieldUpdateOperationsInput | string | null
+    new_value?: NullableStringFieldUpdateOperationsInput | string | null
+    source?: EnumFieldChangeSourceFieldUpdateOperationsInput | $Enums.FieldChangeSource
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ExtractedFieldCreateManyRecordInput = {
+    id?: string
+    column_key: string
+    ai_value?: string | null
+    value?: string | null
+    confidence?: number | null
+    page_number?: number | null
+    source_label?: string | null
+    mapping_uncertain?: boolean
+    is_edited?: boolean
+    created_at?: Date | string
+    updated_at?: Date | string
+  }
+
+  export type FieldChangeCreateManyRecordInput = {
+    id?: string
+    document_id: string
+    record_position?: number | null
+    batch_id: string
+    user_id?: string | null
+    column_key: string
+    column_name: string
+    old_value?: string | null
+    new_value?: string | null
+    source: $Enums.FieldChangeSource
+    created_at?: Date | string
+  }
+
+  export type ExtractedFieldUpdateWithoutRecordInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    column_key?: StringFieldUpdateOperationsInput | string
+    ai_value?: NullableStringFieldUpdateOperationsInput | string | null
+    value?: NullableStringFieldUpdateOperationsInput | string | null
+    confidence?: NullableFloatFieldUpdateOperationsInput | number | null
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    source_label?: NullableStringFieldUpdateOperationsInput | string | null
+    mapping_uncertain?: BoolFieldUpdateOperationsInput | boolean
+    is_edited?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ExtractedFieldUncheckedUpdateWithoutRecordInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    column_key?: StringFieldUpdateOperationsInput | string
+    ai_value?: NullableStringFieldUpdateOperationsInput | string | null
+    value?: NullableStringFieldUpdateOperationsInput | string | null
+    confidence?: NullableFloatFieldUpdateOperationsInput | number | null
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    source_label?: NullableStringFieldUpdateOperationsInput | string | null
+    mapping_uncertain?: BoolFieldUpdateOperationsInput | boolean
+    is_edited?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ExtractedFieldUncheckedUpdateManyWithoutRecordInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    column_key?: StringFieldUpdateOperationsInput | string
+    ai_value?: NullableStringFieldUpdateOperationsInput | string | null
+    value?: NullableStringFieldUpdateOperationsInput | string | null
+    confidence?: NullableFloatFieldUpdateOperationsInput | number | null
+    page_number?: NullableIntFieldUpdateOperationsInput | number | null
+    source_label?: NullableStringFieldUpdateOperationsInput | string | null
+    mapping_uncertain?: BoolFieldUpdateOperationsInput | boolean
+    is_edited?: BoolFieldUpdateOperationsInput | boolean
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    updated_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type FieldChangeUpdateWithoutRecordInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    record_position?: NullableIntFieldUpdateOperationsInput | number | null
+    batch_id?: StringFieldUpdateOperationsInput | string
+    user_id?: NullableStringFieldUpdateOperationsInput | string | null
+    column_key?: StringFieldUpdateOperationsInput | string
+    column_name?: StringFieldUpdateOperationsInput | string
+    old_value?: NullableStringFieldUpdateOperationsInput | string | null
+    new_value?: NullableStringFieldUpdateOperationsInput | string | null
+    source?: EnumFieldChangeSourceFieldUpdateOperationsInput | $Enums.FieldChangeSource
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+    document?: DocumentUpdateOneRequiredWithoutChangesNestedInput
+  }
+
+  export type FieldChangeUncheckedUpdateWithoutRecordInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    document_id?: StringFieldUpdateOperationsInput | string
+    record_position?: NullableIntFieldUpdateOperationsInput | number | null
+    batch_id?: StringFieldUpdateOperationsInput | string
+    user_id?: NullableStringFieldUpdateOperationsInput | string | null
+    column_key?: StringFieldUpdateOperationsInput | string
+    column_name?: StringFieldUpdateOperationsInput | string
+    old_value?: NullableStringFieldUpdateOperationsInput | string | null
+    new_value?: NullableStringFieldUpdateOperationsInput | string | null
+    source?: EnumFieldChangeSourceFieldUpdateOperationsInput | $Enums.FieldChangeSource
+    created_at?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type FieldChangeUncheckedUpdateManyWithoutRecordInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    document_id?: StringFieldUpdateOperationsInput | string
+    record_position?: NullableIntFieldUpdateOperationsInput | number | null
     batch_id?: StringFieldUpdateOperationsInput | string
     user_id?: NullableStringFieldUpdateOperationsInput | string | null
     column_key?: StringFieldUpdateOperationsInput | string

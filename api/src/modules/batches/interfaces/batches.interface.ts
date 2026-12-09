@@ -13,6 +13,9 @@ export interface BatchCounts {
   approved: number;
   duplicates: number;
   with_errors: number;
+  /** Data rows found in all documents, and in the approved ones (what an export would contain). */
+  records: number;
+  approved_records: number;
 }
 
 export interface BatchSummary {

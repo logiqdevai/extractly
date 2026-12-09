@@ -37,3 +37,22 @@ export const HistoryQuerySchema = z.object({
 });
 
 export type HistoryQueryType = z.infer<typeof HistoryQuerySchema>;
+
+export const RecordFilters = {
+  ALL: 'all',
+  /** Rows with errors or warnings. */
+  ISSUES: 'issues',
+  ERRORS: 'errors',
+} as const;
+
+export type RecordFilter = (typeof RecordFilters)[keyof typeof RecordFilters];
+
+export const RecordsQuerySchema = z.object({
+  ...paginationQueryShape,
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+  filter: z
+    .enum(Object.values(RecordFilters) as [RecordFilter, ...RecordFilter[]])
+    .default(RecordFilters.ALL),
+});
+
+export type RecordsQueryType = z.infer<typeof RecordsQuerySchema>;

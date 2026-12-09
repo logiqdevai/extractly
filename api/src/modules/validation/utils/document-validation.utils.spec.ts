@@ -6,8 +6,9 @@ import {
   validateDocumentFields,
 } from './document-validation.utils';
 import {
-  type DocumentForDuplicates,
-  detectDuplicates,
+  type RecordForDuplicates,
+  detectDuplicateFiles,
+  detectDuplicateRecords,
 } from './duplicate-detection.utils';
 
 const options = {
@@ -125,24 +126,17 @@ describe('validateDocumentFields', () => {
   });
 });
 
-describe('detectDuplicates', () => {
-  const doc = (
-    id: string,
-    values: Record<string, string | null>,
-    hash = id,
-  ): DocumentForDuplicates => ({
-    id,
-    file_name: `${id}.pdf`,
-    content_hash: hash,
-    has_data: true,
-    values,
-  });
-
+describe('detectDuplicateFiles', () => {
   it('flags the same file uploaded twice', () => {
-    const result = detectDuplicates(INVOICE_COLUMNS, [
-      doc('a', {}, 'h1'),
-      doc('b', {}, 'h1'),
-      doc('c', {}, 'h2'),
+    const file = (id: string, hash: string) => ({
+      id,
+      file_name: `${id}.pdf`,
+      content_hash: hash,
+    });
+    const result = detectDuplicateFiles([
+      file('a', 'h1'),
+      file('b', 'h1'),
+      file('c', 'h2'),
     ]);
     expect(result.get('a')?.[0]).toMatchObject({
       code: IssueCodes.DUPLICATE_FILE,
@@ -150,11 +144,18 @@ describe('detectDuplicates', () => {
     });
     expect(result.get('c')).toEqual([]);
   });
+});
+
+describe('detectDuplicateRecords', () => {
+  const record = (
+    id: string,
+    values: Record<string, string | null>,
+  ): RecordForDuplicates => ({ id, name: `file.xlsx · row ${id}`, values });
 
   it('flags the same supplier + invoice number + total as a possible duplicate', () => {
-    const result = detectDuplicates(INVOICE_COLUMNS, [
-      doc('a', VALID_INVOICE),
-      doc('b', {
+    const result = detectDuplicateRecords(INVOICE_COLUMNS, [
+      record('a', VALID_INVOICE),
+      record('b', {
         ...VALID_INVOICE,
         'c-vat-no': '094014201',
         'c-number': 'τιμ 1001',
@@ -163,15 +164,15 @@ describe('detectDuplicates', () => {
     expect(result.get('a')?.map((issue) => issue.code)).toContain(
       IssueCodes.POSSIBLE_DUPLICATE,
     );
-    expect(result.get('b')?.map((issue) => issue.code)).toContain(
-      IssueCodes.POSSIBLE_DUPLICATE,
-    );
+    expect(result.get('b')?.[0]).toMatchObject({
+      related_record_ids: ['a'],
+    });
   });
 
   it('flags a repeated invoice number with a different total', () => {
-    const result = detectDuplicates(INVOICE_COLUMNS, [
-      doc('a', VALID_INVOICE),
-      doc('b', { ...VALID_INVOICE, 'c-total': '500.00' }),
+    const result = detectDuplicateRecords(INVOICE_COLUMNS, [
+      record('a', VALID_INVOICE),
+      record('b', { ...VALID_INVOICE, 'c-total': '500.00' }),
     ]);
     expect(result.get('a')?.map((issue) => issue.code)).toEqual([
       IssueCodes.DUPLICATE_INVOICE_NUMBER,
@@ -179,17 +180,9 @@ describe('detectDuplicates', () => {
   });
 
   it('does not flag different invoices', () => {
-    const result = detectDuplicates(INVOICE_COLUMNS, [
-      doc('a', VALID_INVOICE),
-      doc('b', { ...VALID_INVOICE, 'c-number': 'ΤΙΜ-1002' }),
-    ]);
-    expect([...result.values()].flat()).toEqual([]);
-  });
-
-  it('ignores documents without extracted data for record checks', () => {
-    const result = detectDuplicates(INVOICE_COLUMNS, [
-      doc('a', VALID_INVOICE),
-      { ...doc('b', VALID_INVOICE), has_data: false },
+    const result = detectDuplicateRecords(INVOICE_COLUMNS, [
+      record('a', VALID_INVOICE),
+      record('b', { ...VALID_INVOICE, 'c-number': 'ΤΙΜ-1002' }),
     ]);
     expect([...result.values()].flat()).toEqual([]);
   });

@@ -5,9 +5,11 @@ import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type {
   ApproveDocumentsDto,
   DocumentDetail,
+  DocumentRecord,
   DocumentRow,
   DocumentsQuery,
   FieldChange,
+  RecordsQuery,
   UploadLimits,
   UploadResult,
 } from "../interfaces/documents.interfaces";
@@ -63,12 +65,29 @@ export const getDocumentHistory = async (id: string): Promise<Paginated<FieldCha
   }
 };
 
-export const updateField = async (id: string, columnKey: string, value: string | null): Promise<DocumentDetail> => {
+export const getDocumentRecords = async (id: string, query: RecordsQuery): Promise<Paginated<DocumentRecord>> => {
   try {
-    const response = await axiosInstance.patch<DocumentDetail>(ApiRoutes.documents.field(id, columnKey), { value });
+    const response = await axiosInstance.get<Paginated<DocumentRecord>>(ApiRoutes.documents.records(id), { params: query });
+    return response.data;
+  } catch (error) {
+    throw new ServiceError(error, "Could not load the rows of this document.");
+  }
+};
+
+export const updateField = async (id: string, recordId: string, columnKey: string, value: string | null): Promise<DocumentRecord> => {
+  try {
+    const response = await axiosInstance.patch<DocumentRecord>(ApiRoutes.documents.field(id, recordId, columnKey), { value });
     return response.data;
   } catch (error) {
     throw new ServiceError(error, "Could not save the value.");
+  }
+};
+
+export const deleteRecord = async (id: string, recordId: string): Promise<void> => {
+  try {
+    await axiosInstance.delete(ApiRoutes.documents.record(id, recordId));
+  } catch (error) {
+    throw new ServiceError(error, "Could not remove the row.");
   }
 };
 

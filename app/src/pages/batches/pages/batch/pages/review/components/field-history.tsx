@@ -7,7 +7,7 @@ import { FieldChangeSourceOptions } from "@/config/constants/dropdowns/documents
 import { useDocumentHistory } from "@/features/documents/hooks/use-documents";
 import { formatDateTime } from "@/lib/date";
 
-/** Every value change for a document: what the AI read, and what people changed. */
+/** Every value change in a document's rows: what the AI read, and what people changed. */
 export function FieldHistory({ documentId }: { documentId: string }) {
   const history = useDocumentHistory(documentId);
 
@@ -28,7 +28,10 @@ export function FieldHistory({ documentId }: { documentId: string }) {
       {changes.map((change) => (
         <li key={change.id} className="p-3 text-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-            <span className="font-medium text-ink">{change.column_name}</span>
+            <span className="font-medium text-ink">
+              {change.record_position ? <span className="text-muted-foreground">Row {change.record_position} · </span> : null}
+              {change.column_name}
+            </span>
             <span className="text-xs text-muted-foreground">{formatDateTime(change.created_at)}</span>
           </div>
           <p className="mt-0.5 break-words text-body">

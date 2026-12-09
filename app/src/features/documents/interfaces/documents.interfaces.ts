@@ -48,7 +48,10 @@ export interface DocumentIssue {
   severity: IssueSeverity;
   column_key: string | null;
   message: string;
+  /** Other files (same file uploaded twice). */
   related_document_ids?: string[];
+  /** Other rows (duplicate invoice checks). */
+  related_record_ids?: string[];
 }
 
 export interface DocumentField {
@@ -62,6 +65,7 @@ export interface DocumentField {
   is_edited: boolean;
 }
 
+/** One uploaded file. Its data rows are its records. */
 export interface DocumentRow {
   id: string;
   batch_id: string;
@@ -78,6 +82,26 @@ export interface DocumentRow {
   approved_at: string | null;
   processed_at: string | null;
   created_at: string;
+  /** Data rows found in the file (one per invoice / spreadsheet line). */
+  record_count: number;
+  /** File-level issues only (same file uploaded twice). */
+  issues: DocumentIssue[];
+  /** Totals over the file and all its rows. */
+  error_count: number;
+  warning_count: number;
+  missing_count: number;
+  low_confidence_count: number;
+  is_duplicate: boolean;
+}
+
+/** One data row of a document: one row of the export. */
+export interface DocumentRecord {
+  id: string;
+  document_id: string;
+  position: number;
+  /** Where it came from: "Row 5", "Sheet2 · row 3", "Record 2". */
+  label: string;
+  page_number: number | null;
   issues: DocumentIssue[];
   error_count: number;
   warning_count: number;
@@ -85,6 +109,19 @@ export interface DocumentRow {
   low_confidence_count: number;
   is_duplicate: boolean;
   fields: DocumentField[];
+}
+
+export const RecordFilters = {
+  ALL: "all",
+  ISSUES: "issues",
+  ERRORS: "errors",
+} as const;
+export type RecordFilter = (typeof RecordFilters)[keyof typeof RecordFilters];
+
+export interface RecordsQuery {
+  page?: number;
+  limit?: number;
+  filter?: RecordFilter;
 }
 
 export const PageTextSources = {
@@ -114,6 +151,9 @@ export type FieldChangeSource = (typeof FieldChangeSources)[keyof typeof FieldCh
 
 export interface FieldChange {
   id: string;
+  record_id: string | null;
+  /** Row number at the time of the change (still shown after the row is removed). */
+  record_position: number | null;
   column_key: string;
   column_name: string;
   old_value: string | null;
@@ -136,7 +176,7 @@ export interface UploadResultItem {
   document_id: string | null;
   duplicate_of: string | null;
   error: string | null;
-  /** Rows created from this file; more than 1 for a spreadsheet with several data rows. */
+  /** Rows already read from this file (a spreadsheet mapped on upload); 0 when it is read later. */
   row_count: number;
 }
 

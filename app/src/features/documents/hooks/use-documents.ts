@@ -6,7 +6,9 @@ import {
   approveDocument,
   approveDocuments,
   deleteDocument,
+  deleteRecord,
   getDocument,
+  getDocumentRecords,
   getDocumentHistory,
   getDocuments,
   getUploadLimits,
@@ -17,7 +19,7 @@ import {
   updateField,
   uploadDocuments,
 } from "../services/documents.services";
-import { UploadOutcomes, type ApproveDocumentsDto, type DocumentsQuery } from "../interfaces/documents.interfaces";
+import { UploadOutcomes, type ApproveDocumentsDto, type DocumentsQuery, type RecordsQuery } from "../interfaces/documents.interfaces";
 
 export function useUploadLimits() {
   return useQuery({ queryKey: [DOCUMENTS_KEY, "upload-limits"], queryFn: getUploadLimits, staleTime: 10 * 60_000 });
@@ -37,6 +39,15 @@ export function useDocument(id: string | null | undefined) {
     queryKey: [DOCUMENTS_KEY, "detail", id],
     queryFn: () => getDocument(id as string),
     enabled: !!id,
+  });
+}
+
+export function useDocumentRecords(id: string | null | undefined, query: RecordsQuery) {
+  return useQuery({
+    queryKey: [DOCUMENTS_KEY, "records", id, query],
+    queryFn: () => getDocumentRecords(id as string, query),
+    enabled: !!id,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -81,10 +92,10 @@ export function useUploadDocuments(batchId: string) {
   });
 }
 
-export function useUpdateField(documentId: string) {
+export function useUpdateField(documentId: string, recordId: string) {
   const invalidate = useInvalidateBatch();
   return useMutation({
-    mutationFn: ({ columnKey, value }: { columnKey: string; value: string | null }) => updateField(documentId, columnKey, value),
+    mutationFn: ({ columnKey, value }: { columnKey: string; value: string | null }) => updateField(documentId, recordId, columnKey, value),
     onSuccess: () => {
       invalidate();
       toast({ title: "Saved", duration: 1500 });
@@ -168,6 +179,18 @@ export function useReuploadDocument() {
       toast({ title: "File received", description: `${document.file_name} will be read again.` });
     },
     onError: (error: Error) => toast({ title: "Could not use that file", description: error.message, variant: "error" }),
+  });
+}
+
+export function useDeleteRecord(documentId: string) {
+  const invalidate = useInvalidateBatch();
+  return useMutation({
+    mutationFn: (recordId: string) => deleteRecord(documentId, recordId),
+    onSuccess: () => {
+      invalidate();
+      toast({ title: "Row removed", duration: 2000 });
+    },
+    onError: (error: Error) => toast({ title: "Could not remove the row", description: error.message, variant: "error" }),
   });
 }
 

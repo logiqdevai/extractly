@@ -60,12 +60,12 @@ const ExportPage: FC = () => {
               <div className="space-y-1">
                 <h2 className="text-2xl text-ink">Download Excel</h2>
                 <p className="max-w-xl text-sm text-muted-foreground">
-                  Only approved documents go into the file: {data.counts.approved} {data.counts.approved === 1 ? "row" : "rows"}, with dates, amounts and percentages as real Excel values.
+                  Every row of the approved documents goes into the file: {data.counts.approved_records.toLocaleString()} {data.counts.approved_records === 1 ? "row" : "rows"} from {data.counts.approved} {data.counts.approved === 1 ? "document" : "documents"}, with dates, amounts and percentages as real Excel values.
                 </p>
               </div>
               <Button className="h-11 shrink-0" onClick={() => createExport.mutate()} loading={createExport.isPending} disabled={!data.can_export}>
                 <FileSpreadsheet aria-hidden="true" />
-                Export {data.counts.approved} {data.counts.approved === 1 ? "row" : "rows"}
+                Export {data.counts.approved_records.toLocaleString()} {data.counts.approved_records === 1 ? "row" : "rows"}
               </Button>
             </div>
             {!data.can_export && (

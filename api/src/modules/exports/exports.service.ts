@@ -51,7 +51,10 @@ export class ExportsService {
     private readonly events: BatchEventsService,
   ) {}
 
-  /** Validates and snapshots the approved records. No file is stored; it is generated on download. */
+  /**
+   * Validates and snapshots every record (row) of the approved documents, in upload order and row order.
+   * No file is stored; it is generated on download.
+   */
   async create(userId: string, batchId: string): Promise<ExportView> {
     const batch = await this.batches.getOwned(userId, batchId);
     const columns = parseBatchColumns(batch.columns);
@@ -66,13 +69,17 @@ export class ExportsService {
       select: {
         id: true,
         error_count: true,
-        fields: { select: { column_key: true, value: true } },
+        records: {
+          orderBy: { position: 'asc' },
+          select: { fields: { select: { column_key: true, value: true } } },
+        },
       },
     });
 
-    if (documents.length === 0) {
+    const records = documents.flatMap((document) => document.records);
+    if (records.length === 0) {
       throw new BadRequestException(
-        'Approve at least one record before exporting.',
+        'Approve at least one document with data before exporting.',
       );
     }
     const withErrors = documents.filter(
@@ -80,7 +87,7 @@ export class ExportsService {
     ).length;
     if (withErrors > 0) {
       throw new BadRequestException(
-        `${withErrors} approved record(s) have validation errors. Fix them before exporting.`,
+        `${withErrors} approved document(s) have validation errors. Fix them before exporting.`,
       );
     }
 
@@ -90,9 +97,9 @@ export class ExportsService {
     }));
     const rows = buildSnapshotRows(
       columns,
-      documents.map((document) => ({
+      records.map((record) => ({
         values: Object.fromEntries(
-          document.fields.map((field) => [field.column_key, field.value]),
+          record.fields.map((field) => [field.column_key, field.value]),
         ),
       })),
       batch.date_format,

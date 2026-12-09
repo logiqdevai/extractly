@@ -11,12 +11,16 @@ import {
 } from '@/shared/utils/values/value-parsing.utils';
 import { cleanVatNumber } from '@/shared/utils/values/vat-number.utils';
 
-export interface DocumentForDuplicates {
+export interface FileForDuplicates {
   id: string;
   file_name: string;
   content_hash: string;
-  /** Only documents whose data has been extracted take part in record-level checks. */
-  has_data: boolean;
+}
+
+export interface RecordForDuplicates {
+  id: string;
+  /** How the record is named in messages, e.g. "invoices.xlsx · row 4". */
+  name: string;
   values: Record<string, string | null>;
 }
 
@@ -77,71 +81,73 @@ function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
   return groups;
 }
 
-function namesOf(documents: DocumentForDuplicates[]): string {
-  const names = documents.slice(0, 3).map((document) => document.file_name);
-  return documents.length > 3
-    ? `${names.join(', ')} and ${documents.length - 3} more`
+function namesOf(items: { name: string }[]): string {
+  const names = items.slice(0, 3).map((item) => item.name);
+  return items.length > 3
+    ? `${names.join(', ')} and ${items.length - 3} more`
     : names.join(', ');
 }
 
-/**
- * Finds documents that look like duplicates of each other inside a batch. Only warns; never removes anything.
- * - same file uploaded twice (content hash)
- * - same supplier + invoice number + total → possible duplicate record
- * - same invoice number (same supplier when known) → duplicate invoice number
- */
-export function detectDuplicates(
-  columns: BatchColumn[],
-  documents: DocumentForDuplicates[],
+/** The same file uploaded more than once in a batch (same content hash). Only warns. */
+export function detectDuplicateFiles(
+  files: FileForDuplicates[],
 ): Map<string, DocumentIssue[]> {
   const issues = new Map<string, DocumentIssue[]>(
-    documents.map((document) => [document.id, []]),
+    files.map((file) => [file.id, []]),
   );
-  const add = (documentId: string, issue: DocumentIssue) =>
-    issues.get(documentId)?.push(issue);
-
-  for (const group of groupBy(
-    documents,
-    (document) => document.content_hash,
-  ).values()) {
+  for (const group of groupBy(files, (file) => file.content_hash).values()) {
     if (group.length < 2) continue;
-    for (const document of group) {
-      const others = group.filter((other) => other.id !== document.id);
-      add(document.id, {
+    for (const file of group) {
+      const others = group.filter((other) => other.id !== file.id);
+      issues.get(file.id)?.push({
         code: IssueCodes.DUPLICATE_FILE,
         severity: IssueSeverities.WARNING,
         column_key: null,
-        message: `The same file was uploaded more than once (also: ${namesOf(others)}).`,
+        message: `The same file was uploaded more than once (also: ${namesOf(others.map((other) => ({ name: other.file_name })))}).`,
         related_document_ids: others.map((other) => other.id),
       });
     }
   }
+  return issues;
+}
 
-  const withData = documents.filter((document) => document.has_data);
+/**
+ * Finds records (rows) that look like duplicates of each other anywhere in a batch, in the same file or in
+ * different files. Only warns; never removes anything.
+ * - same supplier + invoice number + total → possible duplicate record
+ * - same invoice number (same supplier when known) → duplicate invoice number
+ */
+export function detectDuplicateRecords(
+  columns: BatchColumn[],
+  records: RecordForDuplicates[],
+): Map<string, DocumentIssue[]> {
+  const issues = new Map<string, DocumentIssue[]>(
+    records.map((record) => [record.id, []]),
+  );
+  const add = (recordId: string, issue: DocumentIssue) =>
+    issues.get(recordId)?.push(issue);
   const flaggedPairs = new Set<string>();
   const pairKey = (a: string, b: string) => [a, b].sort().join('|');
 
-  const recordGroups = groupBy(withData, (document) => {
-    const supplier = supplierKey(columns, document.values);
-    const invoice = invoiceKey(columns, document.values);
-    const total = totalKey(columns, document.values);
+  const recordGroups = groupBy(records, (record) => {
+    const supplier = supplierKey(columns, record.values);
+    const invoice = invoiceKey(columns, record.values);
+    const total = totalKey(columns, record.values);
     return supplier && invoice && total
       ? `${supplier}#${invoice}#${total}`
       : '';
   });
   for (const group of recordGroups.values()) {
     if (group.length < 2) continue;
-    for (const document of group) {
-      const others = group.filter((other) => other.id !== document.id);
-      others.forEach((other) =>
-        flaggedPairs.add(pairKey(document.id, other.id)),
-      );
-      add(document.id, {
+    for (const record of group) {
+      const others = group.filter((other) => other.id !== record.id);
+      others.forEach((other) => flaggedPairs.add(pairKey(record.id, other.id)));
+      add(record.id, {
         code: IssueCodes.POSSIBLE_DUPLICATE,
         severity: IssueSeverities.WARNING,
         column_key: null,
         message: `Possible duplicate: same supplier, invoice number and total as ${namesOf(others)}.`,
-        related_document_ids: others.map((other) => other.id),
+        related_record_ids: others.map((other) => other.id),
       });
     }
   }
@@ -150,27 +156,25 @@ export function detectDuplicates(
     (column) => column.semantic === ColumnSemantic.INVOICE_NUMBER,
   );
   if (invoiceColumn) {
-    const invoiceGroups = groupBy(withData, (document) => {
-      const invoice = invoiceKey(columns, document.values);
-      return invoice
-        ? `${supplierKey(columns, document.values)}#${invoice}`
-        : '';
+    const invoiceGroups = groupBy(records, (record) => {
+      const invoice = invoiceKey(columns, record.values);
+      return invoice ? `${supplierKey(columns, record.values)}#${invoice}` : '';
     });
     for (const group of invoiceGroups.values()) {
       if (group.length < 2) continue;
-      for (const document of group) {
+      for (const record of group) {
         const others = group.filter(
           (other) =>
-            other.id !== document.id &&
-            !flaggedPairs.has(pairKey(document.id, other.id)),
+            other.id !== record.id &&
+            !flaggedPairs.has(pairKey(record.id, other.id)),
         );
         if (others.length === 0) continue;
-        add(document.id, {
+        add(record.id, {
           code: IssueCodes.DUPLICATE_INVOICE_NUMBER,
           severity: IssueSeverities.WARNING,
           column_key: invoiceColumn.key,
-          message: `${invoiceColumn.name} "${document.values[invoiceColumn.key]}" also appears in ${namesOf(others)}.`,
-          related_document_ids: others.map((other) => other.id),
+          message: `${invoiceColumn.name} "${record.values[invoiceColumn.key]}" also appears in ${namesOf(others)}.`,
+          related_record_ids: others.map((other) => other.id),
         });
       }
     }

@@ -56,11 +56,11 @@ describe('Background processing (e2e)', () => {
       DocumentStatus.COMPLETED,
     ]);
     const fields = await t.prisma.extractedField.findMany({
-      where: { document_id: done[0].id },
+      where: { record: { document_id: done[0].id } },
     });
     expect(fields.length).toBeGreaterThan(0);
     const invoice = await request(t.http)
-      .get(`/documents/${done[0].id}`)
+      .get(`/documents/${done[0].id}/records`)
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
     expect(JSON.stringify(invoice.body)).toContain('A-1');

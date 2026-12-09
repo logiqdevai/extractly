@@ -9,6 +9,7 @@ import type { DateFormat } from "@/features/templates/interfaces/templates.inter
 
 interface EditableCellProps {
   documentId: string;
+  recordId: string;
   column: BatchColumn;
   field: DocumentField | undefined;
   issues: DocumentIssue[];
@@ -19,8 +20,8 @@ interface EditableCellProps {
 }
 
 /** A spreadsheet-like cell: click or press Enter to edit, Enter or leaving the cell saves, Escape cancels. */
-export function EditableCell({ documentId, column, field, issues, dateFormat, readOnly, readOnlyReason }: EditableCellProps) {
-  const update = useUpdateField(documentId);
+export function EditableCell({ documentId, recordId, column, field, issues, dateFormat, readOnly, readOnlyReason }: EditableCellProps) {
+  const update = useUpdateField(documentId, recordId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);

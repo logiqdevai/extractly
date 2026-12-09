@@ -57,6 +57,8 @@ import {
   DocumentFilters,
   type DocumentsQueryType,
   type HistoryQueryType,
+  RecordFilters,
+  type RecordsQueryType,
 } from './dto/documents-query.schema';
 import { UpdateFieldDto } from './dto/update-field.dto';
 import {
@@ -67,6 +69,7 @@ import {
   type DocumentDetail,
   type DocumentRow,
   type FieldChangeView,
+  type RecordView,
   type UploadLimits,
   type UploadResult,
   type UploadResultItem,
@@ -97,6 +100,23 @@ const rowSelect = {
   approved_at: true,
   processed_at: true,
   created_at: true,
+  record_count: true,
+  issues: true,
+  error_count: true,
+  warning_count: true,
+  missing_count: true,
+  low_confidence_count: true,
+  is_duplicate: true,
+} satisfies Prisma.DocumentSelect;
+
+type RowRecord = Prisma.DocumentGetPayload<{ select: typeof rowSelect }>;
+
+const recordSelect = {
+  id: true,
+  document_id: true,
+  position: true,
+  label: true,
+  page_number: true,
   issues: true,
   error_count: true,
   warning_count: true,
@@ -115,9 +135,11 @@ const rowSelect = {
       is_edited: true,
     },
   },
-} satisfies Prisma.DocumentSelect;
+} satisfies Prisma.DocumentRecordSelect;
 
-type RowRecord = Prisma.DocumentGetPayload<{ select: typeof rowSelect }>;
+type RecordRow = Prisma.DocumentRecordGetPayload<{
+  select: typeof recordSelect;
+}>;
 
 interface PreparedFile {
   index: number;
@@ -212,6 +234,7 @@ export class DocumentsService {
       existing.map((document) => [document.content_hash, document.id]),
     );
     const results: UploadResultItem[] = [];
+    let mappedSpreadsheets = 0;
 
     for (const file of prepared) {
       if (!file.detected) {
@@ -226,14 +249,14 @@ export class DocumentsService {
         continue;
       }
 
-      // A spreadsheet whose headers match the template becomes one review row per data row, mapped
-      // directly (no AI). Anything else falls through to the one-document path below.
+      // A spreadsheet whose headers match the template is mapped directly (no AI): one document with a
+      // record per data row. Anything else falls through to the path below, where the AI reads it.
       if (SPREADSHEET_FILE_TYPES.includes(file.detected.file_type)) {
         const split = this.trySplitSpreadsheet(batch, file, results);
         if (split === 'rejected') continue;
         if (split) {
           try {
-            const ids = await this.createSpreadsheetRows(
+            const documentId = await this.createSpreadsheetDocument(
               userId,
               batch.id,
               file,
@@ -243,11 +266,14 @@ export class DocumentsService {
             results.push({
               file_name: file.file_name,
               outcome: UploadOutcomes.CREATED,
-              document_id: ids[0] ?? null,
-              duplicate_of: null,
+              document_id: documentId,
+              duplicate_of: seenHashes.get(file.hash) ?? null,
               error: null,
-              row_count: ids.length,
+              row_count: split.rows.length,
             });
+            if (!seenHashes.has(file.hash))
+              seenHashes.set(file.hash, documentId);
+            mappedSpreadsheets += 1;
           } catch {
             results.push({
               file_name: file.file_name,
@@ -285,7 +311,7 @@ export class DocumentsService {
             document_id: waiting.id,
             duplicate_of: null,
             error: null,
-            row_count: 1,
+            row_count: 0,
           });
           continue;
         }
@@ -316,7 +342,7 @@ export class DocumentsService {
           document_id: documentId,
           duplicate_of: seenHashes.get(file.hash) ?? null,
           error: null,
-          row_count: 1,
+          row_count: 0,
         });
         if (!seenHashes.has(file.hash)) seenHashes.set(file.hash, documentId);
       } catch (error) {
@@ -335,9 +361,9 @@ export class DocumentsService {
       }
     }
 
-    const created = results
-      .filter((result) => result.outcome === UploadOutcomes.CREATED)
-      .reduce((sum, result) => sum + result.row_count, 0);
+    const created = results.filter(
+      (result) => result.outcome === UploadOutcomes.CREATED,
+    ).length;
     const reattachedCount = results.filter(
       (result) => result.outcome === UploadOutcomes.REATTACHED,
     ).length;
@@ -357,8 +383,10 @@ export class DocumentsService {
         added: created,
       });
       await this.events.emitProgress(userId, batch.id);
+      // Mapped spreadsheets arrive with their values: check them (and duplicates) right away.
       if (
-        results.some((result) => result.duplicate_of || result.row_count > 1)
+        mappedSpreadsheets > 0 ||
+        results.some((result) => result.duplicate_of)
       ) {
         this.revalidateInBackground(userId, batch.id);
       }
@@ -410,74 +438,77 @@ export class DocumentsService {
     }
   }
 
-  /** Saves one reviewable document per spreadsheet row, already filled from the sheet (no AI, no file kept). */
-  private async createSpreadsheetRows(
+  /** Saves a spreadsheet as one document with a record per data row, already filled (no AI, no file kept). */
+  private async createSpreadsheetDocument(
     userId: string,
     batchId: string,
     file: PreparedFile,
     detected: DetectedFile,
     split: SpreadsheetSplit,
-  ): Promise<string[]> {
+  ): Promise<string> {
     const now = new Date();
-    const sizePerRow = Math.ceil(file.buffer.length / split.rows.length);
-    const rows = split.rows.map((row, index) => ({
+    const documentId = randomUUID();
+    const records = split.rows.map((row, index) => ({
       id: randomUUID(),
       row,
-      index,
-      file_name: sanitizeFileName(
+      position: index + 1,
+      label:
         split.sheet_count > 1
-          ? `${file.file_name} · ${row.sheet_name} · row ${row.row_number}`
-          : `${file.file_name} · row ${row.row_number}`,
-      ),
+          ? `${row.sheet_name} · row ${row.row_number}`
+          : `Row ${row.row_number}`,
     }));
-    const chunks = <T>(items: T[], size = 1000): T[][] =>
-      Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
-        items.slice(i * size, i * size + size),
-      );
 
     await this.prisma.$transaction(
       async (tx) => {
-        for (const part of chunks(rows)) {
-          await tx.document.createMany({
-            data: part.map(({ id, row, index, file_name }) => ({
-              id,
-              // One millisecond apart, so rows keep the order they have in the file.
-              created_at: new Date(now.getTime() + index),
+        await tx.document.create({
+          data: {
+            id: documentId,
+            batch_id: batchId,
+            user_id: userId,
+            file_name: file.file_name,
+            file_type: detected.file_type,
+            mime_type: detected.mime_type,
+            size_bytes: file.buffer.length,
+            page_count: split.pages.length,
+            content_hash: file.hash,
+            status: DocumentStatus.NEEDS_REVIEW,
+            text_extracted_at: now,
+            processed_at: now,
+            needs_file: false,
+            record_count: records.length,
+          },
+        });
+        await tx.documentPage.createMany({
+          data: split.pages.map((page) => ({
+            document_id: documentId,
+            page_number: page.page_number,
+            text: page.text,
+            source: PageTextSource.SPREADSHEET,
+          })),
+        });
+        for (const part of chunks(records, 1000)) {
+          await tx.documentRecord.createMany({
+            data: part.map((record) => ({
+              id: record.id,
+              document_id: documentId,
               batch_id: batchId,
-              user_id: userId,
-              file_name,
-              file_type: detected.file_type,
-              mime_type: detected.mime_type,
-              size_bytes: sizePerRow,
-              page_count: 1,
-              content_hash: sha256(
-                Buffer.from(`${file.hash}:${row.sheet_name}:${row.row_number}`),
-              ),
-              status: DocumentStatus.NEEDS_REVIEW,
-              text_extracted_at: now,
-              processed_at: now,
-              needs_file: false,
-            })),
-          });
-          await tx.documentPage.createMany({
-            data: part.map(({ id, row }) => ({
-              document_id: id,
-              page_number: 1,
-              text: row.text,
-              source: PageTextSource.SPREADSHEET,
+              position: record.position,
+              label: record.label,
+              page_number: record.row.page_number,
             })),
           });
         }
-        for (const part of chunks(rows, 400)) {
+        for (const part of chunks(records, 300)) {
           await tx.extractedField.createMany({
-            data: part.flatMap(({ id, row }) =>
-              row.fields.map((field) => ({
-                document_id: id,
+            data: part.flatMap((record) =>
+              record.row.fields.map((field) => ({
+                record_id: record.id,
                 column_key: field.column_key,
                 ai_value: field.ai_value,
                 value: field.value,
                 confidence: field.confidence,
-                page_number: field.ai_value === null ? null : 1,
+                page_number:
+                  field.ai_value === null ? null : record.row.page_number,
                 source_label: field.source_label,
                 mapping_uncertain: false,
                 is_edited: false,
@@ -488,7 +519,7 @@ export class DocumentsService {
       },
       { timeout: 120_000, maxWait: 10_000 },
     );
-    return rows.map((item) => item.id);
+    return documentId;
   }
 
   async findAll(
@@ -541,6 +572,37 @@ export class DocumentsService {
     };
   }
 
+  /** The rows (records) of one document, in file order, with their values and issues. */
+  async findRecords(
+    userId: string,
+    id: string,
+    query: RecordsQueryType,
+  ): Promise<Paginated<RecordView>> {
+    await this.getOwned(userId, id);
+    const where: Prisma.DocumentRecordWhereInput = {
+      document_id: id,
+      ...(query.filter === RecordFilters.ISSUES && {
+        OR: [{ error_count: { gt: 0 } }, { warning_count: { gt: 0 } }],
+      }),
+      ...(query.filter === RecordFilters.ERRORS && {
+        error_count: { gt: 0 },
+      }),
+    };
+    const [records, total] = await Promise.all([
+      this.prisma.documentRecord.findMany({
+        where,
+        select: recordSelect,
+        orderBy: { position: 'asc' },
+        ...paginationArgs(query.page, query.limit),
+      }),
+      this.prisma.documentRecord.count({ where }),
+    ]);
+    return {
+      data: records.map((record) => this.toRecord(record)),
+      pagination: buildPagination(total, query.page, query.limit),
+    };
+  }
+
   async history(
     userId: string,
     id: string,
@@ -559,6 +621,8 @@ export class DocumentsService {
     return {
       data: changes.map((change) => ({
         id: change.id,
+        record_id: change.record_id,
+        record_position: change.record_position,
         column_key: change.column_key,
         column_name: change.column_name,
         old_value: change.old_value,
@@ -572,19 +636,21 @@ export class DocumentsService {
     };
   }
 
-  /** Saves a user correction; the export uses it instead of the AI value. The change is audited. */
+  /** Saves a user correction on one record; the export uses it instead of the AI value. The change is audited. */
   async updateField(
     userId: string,
     id: string,
+    recordId: string,
     columnKey: string,
     dto: UpdateFieldDto,
-  ): Promise<DocumentDetail> {
+  ): Promise<RecordView> {
     const document = await this.getOwned(userId, id);
     if (!EXTRACTED.includes(document.status)) {
       throw new ConflictException(
         'This document has no extracted data to edit yet.',
       );
     }
+    const record = await this.getRecord(id, recordId);
     const batch = await this.prisma.batch.findUniqueOrThrow({
       where: { id: document.batch_id },
       select: { columns: true, date_format: true },
@@ -599,27 +665,19 @@ export class DocumentsService {
       dto.value ?? null,
       batch.date_format,
     );
+    const key = { record_id: recordId, column_key: columnKey };
     const existing = await this.prisma.extractedField.findUnique({
-      where: {
-        document_id_column_key: { document_id: id, column_key: columnKey },
-      },
+      where: { record_id_column_key: key },
     });
 
     if (existing?.value === normalized.value && existing.is_edited) {
-      return this.findOne(userId, id);
+      return this.recordView(recordId);
     }
 
     await this.prisma.$transaction([
       this.prisma.extractedField.upsert({
-        where: {
-          document_id_column_key: { document_id: id, column_key: columnKey },
-        },
-        create: {
-          document_id: id,
-          column_key: columnKey,
-          value: normalized.value,
-          is_edited: true,
-        },
+        where: { record_id_column_key: key },
+        create: { ...key, value: normalized.value, is_edited: true },
         update: { value: normalized.value, is_edited: true },
       }),
       ...(existing?.value !== normalized.value
@@ -627,6 +685,8 @@ export class DocumentsService {
             this.prisma.fieldChange.create({
               data: {
                 document_id: id,
+                record_id: recordId,
+                record_position: record.position,
                 batch_id: document.batch_id,
                 user_id: userId,
                 column_key: columnKey,
@@ -641,7 +701,31 @@ export class DocumentsService {
     ]);
 
     await this.afterDataChange(userId, document.batch_id, id);
-    return this.findOne(userId, id);
+    return this.recordView(recordId);
+  }
+
+  /** Removes one row from a document (e.g. a heading the AI took for a record). Earlier exports are kept. */
+  async removeRecord(
+    userId: string,
+    id: string,
+    recordId: string,
+  ): Promise<{ id: string }> {
+    const document = await this.getOwned(userId, id);
+    if (!EXTRACTED.includes(document.status)) {
+      throw new ConflictException(
+        'This document is being processed. Try again when it finishes.',
+      );
+    }
+    await this.getRecord(id, recordId);
+    await this.prisma.$transaction([
+      this.prisma.documentRecord.delete({ where: { id: recordId } }),
+      this.prisma.document.update({
+        where: { id },
+        data: { record_count: { decrement: 1 } },
+      }),
+    ]);
+    await this.afterDataChange(userId, document.batch_id, id);
+    return { id: recordId };
   }
 
   async approve(userId: string, id: string): Promise<DocumentDetail> {
@@ -829,6 +913,23 @@ export class DocumentsService {
     return document;
   }
 
+  private async getRecord(documentId: string, recordId: string) {
+    const record = await this.prisma.documentRecord.findFirst({
+      where: { id: recordId, document_id: documentId },
+      select: { id: true, position: true },
+    });
+    if (!record) throw new NotFoundException('Row not found');
+    return record;
+  }
+
+  private async recordView(recordId: string): Promise<RecordView> {
+    const record = await this.prisma.documentRecord.findUniqueOrThrow({
+      where: { id: recordId },
+      select: recordSelect,
+    });
+    return this.toRecord(record);
+  }
+
   private requeueData(): Prisma.DocumentUpdateManyMutationInput {
     return {
       status: DocumentStatus.UPLOADED,
@@ -942,4 +1043,14 @@ export class DocumentsService {
       issues: parseIssues(issues),
     };
   }
+
+  private toRecord(record: RecordRow): RecordView {
+    return { ...record, issues: parseIssues(record.issues) };
+  }
+}
+
+function chunks<T>(items: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+    items.slice(i * size, i * size + size),
+  );
 }

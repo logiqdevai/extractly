@@ -12,6 +12,9 @@ export class BatchCountsEntity {
   @ApiProperty() approved: number;
   @ApiProperty() duplicates: number;
   @ApiProperty() with_errors: number;
+  @ApiProperty({ description: 'Data rows in all documents' }) records: number;
+  @ApiProperty({ description: 'Data rows in approved documents' })
+  approved_records: number;
 }
 
 export class BatchColumnEntity {

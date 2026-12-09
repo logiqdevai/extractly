@@ -34,7 +34,7 @@ const field: DocumentField = {
 };
 
 function renderCell(overrides: Partial<Parameters<typeof EditableCell>[0]> = {}) {
-  return renderWithProviders(<EditableCell documentId="doc-1" column={column} field={field} issues={[]} dateFormat={DateFormats.DD_MM_YYYY} {...overrides} />);
+  return renderWithProviders(<EditableCell documentId="doc-1" recordId="rec-1" column={column} field={field} issues={[]} dateFormat={DateFormats.DD_MM_YYYY} {...overrides} />);
 }
 
 describe("EditableCell", () => {

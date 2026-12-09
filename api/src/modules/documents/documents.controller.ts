@@ -39,6 +39,8 @@ import {
   DocumentsQuerySchema,
   type DocumentsQueryType,
   HistoryQuerySchema,
+  RecordsQuerySchema,
+  type RecordsQueryType,
   type HistoryQueryType,
 } from './dto/documents-query.schema';
 import { UpdateFieldDto } from './dto/update-field.dto';
@@ -148,7 +150,7 @@ export class DocumentsController {
   @Get('documents/:id')
   @ApiOperation({
     summary:
-      'A document with its fields, issues and the stored text of each page',
+      'A document (file) with its file-level issues and the stored text of each page',
   })
   findOne(
     @CurrentUser('id') userId: string,
@@ -169,15 +171,51 @@ export class DocumentsController {
     return this.documentsService.history(userId, id, query);
   }
 
-  @Patch('documents/:id/fields/:columnKey')
-  @ApiOperation({ summary: 'Correct an extracted value' })
+  @Get('documents/:id/records')
+  @ApiOperation({
+    summary: 'The data rows of a document, with their values and issues',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({
+    name: 'filter',
+    required: false,
+    enum: ['all', 'issues', 'errors'],
+  })
+  findRecords(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query(new ZodValidationPipe(RecordsQuerySchema)) query: RecordsQueryType,
+  ) {
+    return this.documentsService.findRecords(userId, id, query);
+  }
+
+  @Patch('documents/:id/records/:recordId/fields/:columnKey')
+  @ApiOperation({ summary: 'Correct an extracted value of one row' })
   updateField(
     @CurrentUser('id') userId: string,
     @Param('id', ParseUUIDPipe) id: string,
+    @Param('recordId', ParseUUIDPipe) recordId: string,
     @Param('columnKey', ParseUUIDPipe) columnKey: string,
     @Body() dto: UpdateFieldDto,
   ) {
-    return this.documentsService.updateField(userId, id, columnKey, dto);
+    return this.documentsService.updateField(
+      userId,
+      id,
+      recordId,
+      columnKey,
+      dto,
+    );
+  }
+
+  @Delete('documents/:id/records/:recordId')
+  @ApiOperation({ summary: 'Remove one row from a document' })
+  removeRecord(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+  ) {
+    return this.documentsService.removeRecord(userId, id, recordId);
   }
 
   @Post('documents/:id/approve')

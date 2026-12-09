@@ -199,6 +199,7 @@ exports.Prisma.DocumentScalarFieldEnum = {
   text_extracted_at: 'text_extracted_at',
   processed_at: 'processed_at',
   approved_at: 'approved_at',
+  record_count: 'record_count',
   issues: 'issues',
   error_count: 'error_count',
   warning_count: 'warning_count',
@@ -217,9 +218,26 @@ exports.Prisma.DocumentPageScalarFieldEnum = {
   source: 'source'
 };
 
-exports.Prisma.ExtractedFieldScalarFieldEnum = {
+exports.Prisma.DocumentRecordScalarFieldEnum = {
   id: 'id',
   document_id: 'document_id',
+  batch_id: 'batch_id',
+  position: 'position',
+  label: 'label',
+  page_number: 'page_number',
+  issues: 'issues',
+  error_count: 'error_count',
+  warning_count: 'warning_count',
+  missing_count: 'missing_count',
+  low_confidence_count: 'low_confidence_count',
+  is_duplicate: 'is_duplicate',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+};
+
+exports.Prisma.ExtractedFieldScalarFieldEnum = {
+  id: 'id',
+  record_id: 'record_id',
   column_key: 'column_key',
   ai_value: 'ai_value',
   value: 'value',
@@ -247,6 +265,8 @@ exports.Prisma.ExtractionRunScalarFieldEnum = {
 exports.Prisma.FieldChangeScalarFieldEnum = {
   id: 'id',
   document_id: 'document_id',
+  record_id: 'record_id',
+  record_position: 'record_position',
   batch_id: 'batch_id',
   user_id: 'user_id',
   column_key: 'column_key',
@@ -360,6 +380,7 @@ exports.Prisma.ModelName = {
   Batch: 'Batch',
   Document: 'Document',
   DocumentPage: 'DocumentPage',
+  DocumentRecord: 'DocumentRecord',
   ExtractedField: 'ExtractedField',
   ExtractionRun: 'ExtractionRun',
   FieldChange: 'FieldChange',

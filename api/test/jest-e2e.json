@@ -1,9 +1,5 @@
 {
-  "moduleFileExtensions": [
-    "js",
-    "json",
-    "ts"
-  ],
+  "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": ".",
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
@@ -17,7 +13,5 @@
   "testTimeout": 60000,
   "globalSetup": "<rootDir>/support/global-setup.ts",
   "globalTeardown": "<rootDir>/support/global-teardown.ts",
-  "setupFiles": [
-    "<rootDir>/support/env.ts"
-  ]
+  "setupFiles": ["<rootDir>/support/env.ts"]
 }

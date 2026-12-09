@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, Eye, FileUp, MoreVertical, RefreshCw, RotateCw, Trash2, Undo2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, FileUp, MoreVertical, RefreshCw, RotateCw, Trash2, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/error-state";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   useApproveDocument,
   useDeleteDocument,
@@ -17,14 +16,13 @@ import {
   useReuploadDocument,
   useUnapproveDocument,
 } from "@/features/documents/hooks/use-documents";
-import { DocumentStatuses, IssueSeverities, type DocumentDetail } from "@/features/documents/interfaces/documents.interfaces";
+import { DocumentStatuses, type DocumentRecord } from "@/features/documents/interfaces/documents.interfaces";
 import { isUnreadable } from "@/features/documents/utils/document-state";
 import type { BatchDetail } from "@/features/batches/interfaces/batches.interfaces";
 import { ACCEPTED_FILE_INPUT } from "@/features/documents/utils/upload-chunks";
 import { formatBytes } from "@/lib/api-error";
-import { cn } from "@/lib/utils";
 import { DocumentStatusBadge } from "../../../components/document-status-badge";
-import { EditableCell } from "./editable-cell";
+import { RecordsTable } from "./records-table";
 import { DocumentPreview } from "./document-preview";
 import { FieldHistory } from "./field-history";
 
@@ -42,49 +40,7 @@ interface DocumentDetailSheetProps {
   onClose: () => void;
 }
 
-function FieldList({ batch, document, selected, onSelect }: { batch: BatchDetail; document: DocumentDetail; selected: string | null; onSelect: (key: string) => void }) {
-  const editable = EXTRACTED.includes(document.status);
-  return (
-    <ul className="flex flex-col gap-3">
-      {batch.columns.map((column) => {
-        const field = document.fields.find((item) => item.column_key === column.key);
-        const issues = document.issues.filter((issue) => issue.column_key === column.key);
-        return (
-          <li key={column.key} className={cn("rounded-lg border p-3 transition-colors", selected === column.key && "border-primary/50 bg-primary/5")}>
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-ink">
-                {column.name}
-                {column.required && <span className="text-destructive"> *</span>}
-              </span>
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onSelect(column.key)} aria-label={`Show ${column.name} in the document`}>
-                <Eye aria-hidden="true" />
-                Find
-              </Button>
-            </div>
-            <EditableCell documentId={document.id} column={column} field={field} issues={issues} dateFormat={batch.date_format} readOnly={!editable} readOnlyReason="This document has no data to edit yet" />
-            <p className="mt-1 text-xs text-muted-foreground">
-              {field?.is_edited
-                ? "Changed by you"
-                : field?.confidence !== null && field?.confidence !== undefined
-                  ? `${Math.round(field.confidence * 100)}% confident`
-                  : "Not found"}
-              {field?.source_label ? ` · from "${field.source_label}"` : ""}
-              {field?.page_number ? ` · page ${field.page_number}` : ""}
-              {field?.is_edited && field.ai_value !== null && field.ai_value !== field.value ? ` · AI read "${field.ai_value}"` : ""}
-            </p>
-            {issues.map((issue) => (
-              <p key={issue.code} className={cn("mt-1 text-xs", issue.severity === IssueSeverities.ERROR ? "text-destructive" : "text-[#8a6a0c]")}>
-                {issue.message}
-              </p>
-            ))}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** Everything about one document: its values next to the original, history, and actions. */
+/** Everything about one uploaded file: all of its rows (editable), the original, history, and actions. */
 export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDetailSheetProps) {
   const document = useDocument(documentId);
   const approve = useApproveDocument();
@@ -93,28 +49,33 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
   const reextract = useReextractDocument();
   const reupload = useReuploadDocument();
   const remove = useDeleteDocument();
-  const isWide = useMediaQuery("(min-width: 1024px)");
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [tab, setTab] = useState("data");
+  const [tab, setTab] = useState("rows");
+  const [focus, setFocus] = useState<{ page: number | null; highlight: string | null }>({ page: null, highlight: null });
   const [pending, setPending] = useState<PendingAction | null>(null);
 
+  // A newly opened file starts on its rows.
+  useEffect(() => {
+    setTab("rows");
+    setFocus({ page: null, highlight: null });
+  }, [documentId]);
+
   const data = document.data;
-  const selectedField = data?.fields.find((field) => field.column_key === selected) ?? null;
-  const rowIssues = data?.issues.filter((issue) => !issue.column_key) ?? [];
-  const canApprove = !!data && EXTRACTED.includes(data.status) && data.error_count === 0;
+  const fileIssues = data?.issues ?? [];
+  const extracted = !!data && EXTRACTED.includes(data.status);
+  const canApprove = extracted && data.record_count > 0 && data.error_count === 0;
 
-  const select = (key: string) => {
-    setSelected(key);
-    if (!isWide) setTab("document");
+  /** Opens the original at the row's page, highlighting its first value (usually the invoice number). */
+  const showInOriginal = (record: DocumentRecord) => {
+    const first = batch.columns.map((column) => record.fields.find((field) => field.column_key === column.key)).find((field) => field?.ai_value || field?.value);
+    setFocus({ page: first?.page_number ?? record.page_number, highlight: first?.ai_value ?? first?.value ?? null });
+    setTab("original");
   };
-
-  const preview = data && <DocumentPreview document={data} page={selectedField?.page_number ?? null} highlight={selectedField?.value ?? selectedField?.ai_value ?? null} />;
 
   return (
     <>
       <Sheet open={!!documentId} onOpenChange={(open) => !open && onClose()}>
-        <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-full lg:max-w-6xl" onInteractOutside={(event) => event.preventDefault()}>
+        <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-full lg:max-w-[min(100vw,96rem)]" onInteractOutside={(event) => event.preventDefault()}>
           <SheetHeader className="space-y-1 border-b p-4 pr-12 text-left">
             <SheetTitle className="truncate font-display text-xl font-normal text-ink">{data?.file_name ?? "Document"}</SheetTitle>
             <SheetDescription asChild>
@@ -122,6 +83,13 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
                 {data ? (
                   <>
                     <DocumentStatusBadge status={data.status} approved={!!data.approved_at} />
+                    {extracted && (
+                      <span>
+                        {data.record_count.toLocaleString()} {data.record_count === 1 ? "row" : "rows"}
+                        {data.error_count > 0 ? ` · ${data.error_count} ${data.error_count === 1 ? "error" : "errors"}` : ""}
+                        {data.warning_count > 0 ? ` · ${data.warning_count} ${data.warning_count === 1 ? "warning" : "warnings"}` : ""} ·
+                      </span>
+                    )}
                     <span>{formatBytes(data.size_bytes)}</span>
                     {data.page_count ? <span>· {data.page_count} {data.page_count === 1 ? "page" : "pages"}</span> : null}
                   </>
@@ -150,9 +118,9 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
                   {data.last_error}
                 </p>
               )}
-              {rowIssues.length > 0 && (
+              {fileIssues.length > 0 && (
                 <ul className="mb-3 flex flex-col gap-1 rounded-lg bg-warning/10 p-3 text-sm text-ink">
-                  {rowIssues.map((issue) => (
+                  {fileIssues.map((issue) => (
                     <li key={issue.code} className="flex items-start gap-2">
                       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
                       {issue.message}
@@ -160,41 +128,38 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
                   ))}
                 </ul>
               )}
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-                <Tabs value={tab === "document" && isWide ? "data" : tab} onValueChange={setTab} className="min-w-0">
-                  <TabsList className="w-full sm:w-auto">
-                    <TabsTrigger value="data" className="flex-1">
-                      Data
-                    </TabsTrigger>
-                    {!isWide && (
-                      <TabsTrigger value="document" className="flex-1">
-                        Document
-                      </TabsTrigger>
-                    )}
-                    <TabsTrigger value="history" className="flex-1">
-                      History
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="data" className="mt-3">
-                    <FieldList batch={batch} document={data} selected={selected} onSelect={select} />
-                  </TabsContent>
-                  {!isWide && (
-                    <TabsContent value="document" className="mt-3">
-                      {preview}
-                    </TabsContent>
+              <Tabs value={tab} onValueChange={setTab} className="min-w-0">
+                <TabsList className="w-full sm:w-auto">
+                  <TabsTrigger value="rows" className="flex-1">
+                    Rows
+                  </TabsTrigger>
+                  <TabsTrigger value="original" className="flex-1">
+                    Original
+                  </TabsTrigger>
+                  <TabsTrigger value="history" className="flex-1">
+                    History
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="rows" className="mt-3">
+                  {extracted ? (
+                    <RecordsTable batch={batch} document={data} editable={extracted} onShowInOriginal={showInOriginal} />
+                  ) : (
+                    <p className="rounded-lg bg-surface-card p-3 text-sm text-body">{data.status === DocumentStatuses.FAILED ? "No rows could be read from this file." : "This file is still being read. Its rows appear here when it finishes."}</p>
                   )}
-                  <TabsContent value="history" className="mt-3">
-                    <FieldHistory documentId={data.id} />
-                  </TabsContent>
-                </Tabs>
-                {isWide && <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">{preview}</div>}
-              </div>
+                </TabsContent>
+                <TabsContent value="original" className="mt-3">
+                  <DocumentPreview document={data} page={focus.page} highlight={focus.highlight} />
+                </TabsContent>
+                <TabsContent value="history" className="mt-3">
+                  <FieldHistory documentId={data.id} />
+                </TabsContent>
+              </Tabs>
             </div>
           )}
 
           {data && (
             <div className="flex items-center justify-between gap-2 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <DropdownMenu modal={false}>
+              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="h-10">
                     <MoreVertical aria-hidden="true" />

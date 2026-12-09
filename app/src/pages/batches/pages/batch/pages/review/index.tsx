@@ -21,7 +21,7 @@ import { DocumentDetailSheet } from "./components/document-detail-sheet";
 const PAGE_SIZE = 25;
 const FILTER_VALUES = DocumentFilterOptions.map((option) => option.id) as string[];
 
-/** Spreadsheet-like review: fix values in place, open a document to compare with the original, approve. */
+/** One row per uploaded file. Open a file to check and fix all of its rows next to the original, then approve it. */
 const ReviewPage: FC = () => {
   const { batch } = useBatchContext();
   const [params, setParams] = useSearchParams();
@@ -142,7 +142,7 @@ const ReviewPage: FC = () => {
       {documents.isError ? (
         <ErrorState message={documents.error.message} onRetry={() => void documents.refetch()} />
       ) : documents.isLoading ? (
-        <TableSkeleton rows={8} columns={Math.min(batch.columns.length + 1, 6)} />
+        <TableSkeleton rows={8} columns={4} />
       ) : rows.length === 0 ? (
         counts.total === 0 ? (
           <EmptyState
@@ -170,8 +170,8 @@ const ReviewPage: FC = () => {
         )
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">Click a cell to change it. Enter saves, Escape cancels. Click a file name to compare with the original.</p>
-          <ReviewTable batch={batch} rows={rows} selected={selected} onToggle={toggle} onToggleAll={toggleAll} onOpen={(id) => setParam("document", id)} />
+          <p className="text-xs text-muted-foreground">Click a file name to see all of its rows, fix values and compare them with the original.</p>
+          <ReviewTable rows={rows} selected={selected} onToggle={toggle} onToggleAll={toggleAll} onOpen={(id) => setParam("document", id)} />
           {documents.data && (
             <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
               <p className="text-xs text-muted-foreground tabular-nums">
@@ -186,7 +186,7 @@ const ReviewPage: FC = () => {
       {counts.approved > 0 && (
         <div className="flex flex-col gap-3 rounded-xl bg-surface-card p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-ink">
-            {counts.approved} of {counts.total} approved.
+            {counts.approved} of {counts.total} {counts.total === 1 ? "document" : "documents"} approved · {counts.approved_records.toLocaleString()} {counts.approved_records === 1 ? "row" : "rows"} ready to export.
           </p>
           <Button className="h-10" asChild>
             <Link to={Routes.batches.export(batch.id)}>Continue to export</Link>

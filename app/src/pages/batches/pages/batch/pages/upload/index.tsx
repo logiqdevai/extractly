@@ -90,7 +90,7 @@ const UploadPage: FC = () => {
             if (index === -1) return item;
             const outcome = result.results[index];
             if (!outcome || outcome.outcome === UploadOutcomes.REJECTED) return { ...item, state: ItemStates.REJECTED, message: outcome?.error ?? "Not accepted" };
-            return { ...item, state: ItemStates.DONE, message: outcome.outcome === UploadOutcomes.REATTACHED ? "Matched to a document already in this batch" : outcome.row_count > 1 ? `${outcome.row_count} rows added from this file` : undefined };
+            return { ...item, state: ItemStates.DONE, message: outcome.outcome === UploadOutcomes.REATTACHED ? "Matched to a document already in this batch" : outcome.row_count > 0 ? `${outcome.row_count.toLocaleString()} ${outcome.row_count === 1 ? "row" : "rows"} read from this file` : undefined };
           }),
         );
       } catch (error) {

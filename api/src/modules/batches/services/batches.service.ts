@@ -169,7 +169,7 @@ export class BatchesService {
       }),
       this.prisma.extractedField.deleteMany({
         where: {
-          document: { batch_id: id },
+          record: { batch_id: id },
           column_key: { notIn: columns.map((column) => column.key) },
         },
       }),
@@ -199,34 +199,46 @@ export class BatchesService {
     id: string,
   ): Promise<ValidationSummary> {
     await this.getOwned(userId, id);
-    const [counts, readyToApprove, unapprovedWithErrors, withIssues] =
-      await Promise.all([
-        this.stats.countsForBatch(id),
-        this.prisma.document.count({
-          where: {
-            batch_id: id,
-            approved_at: null,
-            error_count: 0,
-            status: {
-              in: [DocumentStatus.COMPLETED, DocumentStatus.NEEDS_REVIEW],
-            },
+    const [
+      counts,
+      readyToApprove,
+      unapprovedWithErrors,
+      withIssues,
+      recordsWithIssues,
+    ] = await Promise.all([
+      this.stats.countsForBatch(id),
+      this.prisma.document.count({
+        where: {
+          batch_id: id,
+          approved_at: null,
+          error_count: 0,
+          status: {
+            in: [DocumentStatus.COMPLETED, DocumentStatus.NEEDS_REVIEW],
           },
-        }),
-        this.prisma.document.count({
-          where: { batch_id: id, approved_at: null, error_count: { gt: 0 } },
-        }),
-        this.prisma.document.findMany({
-          where: {
-            batch_id: id,
-            OR: [{ error_count: { gt: 0 } }, { warning_count: { gt: 0 } }],
-          },
-          select: { issues: true },
-        }),
-      ]);
+        },
+      }),
+      this.prisma.document.count({
+        where: { batch_id: id, approved_at: null, error_count: { gt: 0 } },
+      }),
+      this.prisma.document.findMany({
+        where: {
+          batch_id: id,
+          OR: [{ error_count: { gt: 0 } }, { warning_count: { gt: 0 } }],
+        },
+        select: { issues: true },
+      }),
+      this.prisma.documentRecord.findMany({
+        where: {
+          batch_id: id,
+          OR: [{ error_count: { gt: 0 } }, { warning_count: { gt: 0 } }],
+        },
+        select: { issues: true },
+      }),
+    ]);
 
     const issuesByCode: Record<string, number> = {};
-    for (const document of withIssues) {
-      for (const issue of parseIssues(document.issues)) {
+    for (const item of [...withIssues, ...recordsWithIssues]) {
+      for (const issue of parseIssues(item.issues)) {
         issuesByCode[issue.code] = (issuesByCode[issue.code] ?? 0) + 1;
       }
     }

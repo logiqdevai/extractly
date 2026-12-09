@@ -172,7 +172,9 @@ model Batch {
   @@map("batches")
 }
 
-/// The job store for background processing: status + attempts + next_attempt_at drive the worker.
+/// One uploaded file. It is also the job store for background processing: status + attempts +
+/// next_attempt_at drive the worker. The data it holds is in its records (one per invoice / spreadsheet row);
+/// the issue counters here are the totals over its records plus file-level issues (same file uploaded twice).
 model Document {
   id                    String         @id @default(uuid())
   batch_id              String
@@ -192,6 +194,8 @@ model Document {
   text_extracted_at     DateTime?
   processed_at          DateTime?
   approved_at           DateTime?
+  record_count          Int            @default(0)
+  /// File-level issues only (e.g. the same file uploaded twice); record issues live on each record.
   issues                Json           @default("[]")
   error_count           Int            @default(0)
   warning_count         Int            @default(0)
@@ -204,7 +208,7 @@ model Document {
   batch           Batch            @relation(fields: [batch_id], references: [id], onDelete: Cascade)
   user            User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
   pages           DocumentPage[]
-  fields          ExtractedField[]
+  records         DocumentRecord[]
   extraction_runs ExtractionRun[]
   changes         FieldChange[]
 
@@ -229,10 +233,39 @@ model DocumentPage {
   @@map("document_pages")
 }
 
-/// Current value for one template column of one document. ai_value keeps what the AI returned.
+/// One row of data found in a document: a spreadsheet line, or one invoice of a PDF that holds several.
+/// It becomes one row of the export. `position` is its order inside the file (1-based).
+model DocumentRecord {
+  id                   String   @id @default(uuid())
+  document_id          String
+  batch_id             String
+  position             Int
+  /// Where it came from, for people: "Row 5", "Sheet2 · row 3", "Invoice 2".
+  label                String
+  /// First page it was found on, so the original can be opened at the right place.
+  page_number          Int?
+  issues               Json     @default("[]")
+  error_count          Int      @default(0)
+  warning_count        Int      @default(0)
+  missing_count        Int      @default(0)
+  low_confidence_count Int      @default(0)
+  is_duplicate         Boolean  @default(false)
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  document Document         @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  fields   ExtractedField[]
+  changes  FieldChange[]
+
+  @@unique([document_id, position])
+  @@index([batch_id])
+  @@map("document_records")
+}
+
+/// Current value for one template column of one record. ai_value keeps what the AI returned.
 model ExtractedField {
   id                String   @id @default(uuid())
-  document_id       String
+  record_id         String
   column_key        String
   ai_value          String?
   value             String?
@@ -244,9 +277,9 @@ model ExtractedField {
   created_at        DateTime @default(now())
   updated_at        DateTime @updatedAt
 
-  document Document @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  record DocumentRecord @relation(fields: [record_id], references: [id], onDelete: Cascade)
 
-  @@unique([document_id, column_key])
+  @@unique([record_id, column_key])
   @@map("extracted_fields")
 }
 
@@ -270,20 +303,26 @@ model ExtractionRun {
 
 /// Audit trail of value changes (AI and user).
 model FieldChange {
-  id          String            @id @default(uuid())
-  document_id String
-  batch_id    String
-  user_id     String?
-  column_key  String
-  column_name String
-  old_value   String?
-  new_value   String?
-  source      FieldChangeSource
-  created_at  DateTime          @default(now())
+  id              String            @id @default(uuid())
+  document_id     String
+  /// Kept (as null) when the record is later removed, so the history of the file stays complete.
+  record_id       String?
+  /// The record's position at the time of the change ("row 3"), still readable after it is removed.
+  record_position Int?
+  batch_id        String
+  user_id         String?
+  column_key      String
+  column_name     String
+  old_value       String?
+  new_value       String?
+  source          FieldChangeSource
+  created_at      DateTime          @default(now())
 
-  document Document @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  document Document        @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  record   DocumentRecord? @relation(fields: [record_id], references: [id], onDelete: SetNull)
 
   @@index([document_id, created_at])
+  @@index([record_id])
   @@index([batch_id, created_at])
   @@map("field_changes")
 }

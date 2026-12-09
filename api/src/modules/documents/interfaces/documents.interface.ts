@@ -16,6 +16,7 @@ export interface FieldView {
   is_edited: boolean;
 }
 
+/** One uploaded file. Its data rows are its records (see RecordView). */
 export interface DocumentRow {
   id: string;
   batch_id: string;
@@ -32,6 +33,25 @@ export interface DocumentRow {
   approved_at: Date | null;
   processed_at: Date | null;
   created_at: Date;
+  /** Data rows found in the file (one per invoice / spreadsheet line). */
+  record_count: number;
+  /** File-level issues only (same file uploaded twice). */
+  issues: DocumentIssue[];
+  /** Totals over the file and all its records. */
+  error_count: number;
+  warning_count: number;
+  missing_count: number;
+  low_confidence_count: number;
+  is_duplicate: boolean;
+}
+
+/** One data row of a document: becomes one row of the export. */
+export interface RecordView {
+  id: string;
+  document_id: string;
+  position: number;
+  label: string;
+  page_number: number | null;
   issues: DocumentIssue[];
   error_count: number;
   warning_count: number;
@@ -54,6 +74,8 @@ export interface DocumentDetail extends DocumentRow {
 
 export interface FieldChangeView {
   id: string;
+  record_id: string | null;
+  record_position: number | null;
   column_key: string;
   column_name: string;
   old_value: string | null;
@@ -79,7 +101,7 @@ export interface UploadResultItem {
   document_id: string | null;
   duplicate_of: string | null;
   error: string | null;
-  /** Review rows created from this file: more than 1 for a spreadsheet with several data rows. */
+  /** Rows already read from this file (a spreadsheet mapped on upload); 0 when the AI reads it later. */
   row_count: number;
 }
 

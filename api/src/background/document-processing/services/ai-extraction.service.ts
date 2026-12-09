@@ -1,17 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
-import {
-  type DateFormat,
-  DocumentStatus,
-  FieldChangeSource,
-  PageTextSource,
-} from 'generated/prisma';
+import { type DateFormat, FieldChangeSource } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { typedConfig } from '@/shared/config/app-config';
 import type { BatchColumn } from '@/shared/interfaces/batch-column.interface';
 import { toJson } from '@/shared/utils/batch-columns.utils';
-import { sanitizeFileName, sha256 } from '@/shared/utils/files/file-type.utils';
 import { OpenAiService } from '@/integrations/openai/services/openai.service';
 import { ProcessingError } from '../processing.errors';
 import {
@@ -33,17 +27,12 @@ const WINDOW_CONCURRENCY = 4;
 export interface ExtractionTarget {
   id: string;
   batch_id: string;
-  user_id: string;
   file_name: string;
-  file_type: string;
-  mime_type: string;
-  size_bytes: number;
-  content_hash: string;
 }
 
 export interface ExtractionOutcome {
-  /** Extra rows created because the file holds several records (invoices, spreadsheet lines). */
-  created_document_ids: string[];
+  /** Records (rows) the document holds after this reading. */
+  record_count: number;
 }
 
 interface FoundRecord {
@@ -54,9 +43,9 @@ interface FoundRecord {
 
 /**
  * Asks the AI for the template's fields (Structured Outputs) and stores the values. A file can hold
- * several records (a PDF with many invoices, a register with a line per invoice): the first fills this
- * document and every other one becomes its own document, so each is reviewed and exported as its own row.
- * Every run is kept, and every value change is written to the change history.
+ * several records (a PDF with many invoices, a register with a line per invoice): each becomes a record of
+ * this document, reviewed and exported as its own row. Reading again updates the records by position, so
+ * the change history stays meaningful. Every run is kept, and every value change is written to the history.
  */
 @Injectable()
 export class AiExtractionService {
@@ -155,7 +144,6 @@ export class AiExtractionService {
             window_pages: [],
           },
         ];
-    const mapped = chosen[0].fields;
     const usage = {
       model,
       input_tokens: inputTokens,
@@ -174,60 +162,134 @@ export class AiExtractionService {
     return this.prisma.$transaction(
       async (tx): Promise<ExtractionOutcome> => {
         const [existing, previousRuns] = await Promise.all([
-          tx.extractedField.findMany({ where: { document_id: document.id } }),
+          tx.documentRecord.findMany({
+            where: { document_id: document.id },
+            select: {
+              id: true,
+              position: true,
+              fields: { select: { column_key: true, value: true } },
+            },
+          }),
           tx.extractionRun.count({ where: { document_id: document.id } }),
         ]);
-        const existingByKey = new Map(
-          existing.map((field) => [field.column_key, field]),
+        const existingByPosition = new Map(
+          existing.map((record) => [record.position, record]),
         );
         const source =
           previousRuns > 0
             ? FieldChangeSource.AI_REEXTRACTION
             : FieldChangeSource.AI_EXTRACTION;
 
-        const changes = mapped
-          .filter((field) => {
-            const before = existingByKey.get(field.column_key);
-            return before ? before.value !== field.value : field.value !== null;
-          })
-          .map((field) => ({
-            document_id: document.id,
-            batch_id: document.batch_id,
-            column_key: field.column_key,
-            column_name: namesByKey.get(field.column_key) ?? field.column_key,
-            old_value: existingByKey.get(field.column_key)?.value ?? null,
-            new_value: field.value,
-            source,
-          }));
+        const newRecords: {
+          id: string;
+          document_id: string;
+          batch_id: string;
+          position: number;
+          label: string;
+          page_number: number | null;
+        }[] = [];
+        const fields: {
+          record_id: string;
+          column_key: string;
+          ai_value: string | null;
+          value: string | null;
+          confidence: number | null;
+          page_number: number | null;
+          source_label: string | null;
+          mapping_uncertain: boolean;
+          is_edited: boolean;
+        }[] = [];
+        const changes: {
+          document_id: string;
+          record_id: string;
+          record_position: number;
+          batch_id: string;
+          column_key: string;
+          column_name: string;
+          old_value: string | null;
+          new_value: string | null;
+          source: FieldChangeSource;
+        }[] = [];
 
-        for (const field of mapped) {
-          const data = {
-            ai_value: field.ai_value,
-            value: field.value,
-            confidence: field.confidence,
-            page_number: field.page_number,
-            source_label: field.source_label,
-            mapping_uncertain: field.mapping_uncertain,
-            is_edited: false,
-          };
-          await tx.extractedField.upsert({
-            where: {
-              document_id_column_key: {
-                document_id: document.id,
-                column_key: field.column_key,
+        for (const [index, record] of chosen.entries()) {
+          const position = index + 1;
+          const label = `Record ${position}`;
+          const named = record.fields
+            .filter(
+              (field) => field.value !== null && field.page_number !== null,
+            )
+            .map((field) => field.page_number as number);
+          const pageNumber =
+            Math.min(...(named.length ? named : record.window_pages)) || null;
+          const before = existingByPosition.get(position);
+          const recordId = before?.id ?? randomUUID();
+          if (before) {
+            await tx.documentRecord.update({
+              where: { id: recordId },
+              data: {
+                label,
+                page_number: Number.isFinite(pageNumber) ? pageNumber : null,
               },
-            },
-            create: {
+            });
+          } else {
+            newRecords.push({
+              id: recordId,
               document_id: document.id,
+              batch_id: document.batch_id,
+              position,
+              label,
+              page_number: Number.isFinite(pageNumber) ? pageNumber : null,
+            });
+          }
+          const oldValues = new Map(
+            (before?.fields ?? []).map((field) => [
+              field.column_key,
+              field.value,
+            ]),
+          );
+          for (const field of record.fields) {
+            fields.push({
+              record_id: recordId,
               column_key: field.column_key,
-              ...data,
-            },
-            update: data,
-          });
+              ai_value: field.ai_value,
+              value: field.value,
+              confidence: field.confidence,
+              page_number: field.page_number,
+              source_label: field.source_label,
+              mapping_uncertain: field.mapping_uncertain,
+              is_edited: false,
+            });
+            const old = oldValues.get(field.column_key) ?? null;
+            if (old !== field.value) {
+              changes.push({
+                document_id: document.id,
+                record_id: recordId,
+                record_position: position,
+                batch_id: document.batch_id,
+                column_key: field.column_key,
+                column_name:
+                  namesByKey.get(field.column_key) ?? field.column_key,
+                old_value: old,
+                new_value: field.value,
+                source,
+              });
+            }
+          }
         }
 
-        if (changes.length > 0)
-          await tx.fieldChange.createMany({ data: changes });
+        // Records this reading no longer finds are removed (their history stays on the document).
+        await tx.documentRecord.deleteMany({
+          where: { document_id: document.id, position: { gt: chosen.length } },
+        });
+        await tx.extractedField.deleteMany({
+          where: { record: { document_id: document.id } },
+        });
+        for (const part of chunk(newRecords, 1000))
+          await tx.documentRecord.createMany({ data: part });
+        for (const part of chunk(fields, 2000))
+          await tx.extractedField.createMany({ data: part });
+        for (const part of chunk(changes, 2000))
+          await tx.fieldChange.createMany({ data: part });
 
         await tx.extractionRun.create({
           data: {
@@ -240,98 +302,11 @@ export class AiExtractionService {
             output_tokens: usage.output_tokens,
           },
         });
-
-        // More records than the first: only on the first reading, so re-reading never multiplies rows.
-        const extras = previousRuns === 0 ? chosen.slice(1) : [];
-        if (extras.length === 0) return { created_document_ids: [] };
-
-        const now = new Date();
-        const pageByNumber = new Map(
-          pages.map((page) => [page.page_number, page]),
-        );
-        const created = extras.map((record, index) => {
-          const named = record.fields
-            .filter(
-              (field) => field.value !== null && field.page_number !== null,
-            )
-            .map((field) => field.page_number as number);
-          const wanted = [
-            ...new Set(named.length ? named : record.window_pages),
-          ]
-            .filter((number) => pageByNumber.has(number))
-            .sort((a, b) => a - b);
-          return {
-            id: randomUUID(),
-            record,
-            number: index + 2,
-            pages: wanted.map((number) => pageByNumber.get(number) as PageText),
-          };
-        });
-
-        // Extra rows sit right after the file they came from, in order.
-        const origin = await tx.document.findUnique({
-          where: { id: document.id },
-          select: { created_at: true },
-        });
-        const base = (origin?.created_at ?? now).getTime();
         await tx.document.update({
           where: { id: document.id },
-          data: {
-            file_name: sanitizeFileName(`${document.file_name} · record 1`),
-          },
+          data: { record_count: chosen.length },
         });
-        for (const part of chunk(created, 500)) {
-          await tx.document.createMany({
-            data: part.map((item) => ({
-              id: item.id,
-              batch_id: document.batch_id,
-              user_id: document.user_id,
-              created_at: new Date(base + item.number - 1),
-              file_name: sanitizeFileName(
-                `${document.file_name} · record ${item.number}`,
-              ),
-              file_type: document.file_type,
-              mime_type: document.mime_type,
-              size_bytes: Math.ceil(document.size_bytes / chosen.length),
-              page_count: item.pages.length,
-              content_hash: sha256(
-                Buffer.from(`${document.content_hash}:record:${item.number}`),
-              ),
-              status: DocumentStatus.NEEDS_REVIEW,
-              text_extracted_at: now,
-              processed_at: now,
-              needs_file: false,
-            })),
-          });
-          await tx.documentPage.createMany({
-            data: part.flatMap((item) =>
-              item.pages.map((page) => ({
-                document_id: item.id,
-                page_number: page.page_number,
-                text: page.text,
-                source: page.source ?? PageTextSource.TEXT_LAYER,
-              })),
-            ),
-          });
-        }
-        for (const part of chunk(created, 300)) {
-          await tx.extractedField.createMany({
-            data: part.flatMap((item) =>
-              item.record.fields.map((field) => ({
-                document_id: item.id,
-                column_key: field.column_key,
-                ai_value: field.ai_value,
-                value: field.value,
-                confidence: field.confidence,
-                page_number: field.page_number,
-                source_label: field.source_label,
-                mapping_uncertain: field.mapping_uncertain,
-                is_edited: false,
-              })),
-            ),
-          });
-        }
-        return { created_document_ids: created.map((item) => item.id) };
+        return { record_count: chosen.length };
       },
       { timeout: 120_000, maxWait: 10_000 },
     );

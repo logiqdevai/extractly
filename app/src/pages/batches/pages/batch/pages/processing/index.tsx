@@ -100,6 +100,7 @@ const ProcessingPage: FC = () => {
                   <p className="truncate text-xs text-muted-foreground">
                     {formatBytes(document.size_bytes)}
                     {document.page_count ? ` · ${document.page_count} ${document.page_count === 1 ? "page" : "pages"}` : ""}
+                    {document.record_count > 0 ? ` · ${document.record_count.toLocaleString()} ${document.record_count === 1 ? "row" : "rows"}` : ""}
                     {document.attempts > 1 ? ` · attempt ${document.attempts}` : ""}
                   </p>
                   {document.status === DocumentStatuses.FAILED && document.last_error && <p className="mt-1 text-xs text-destructive">{document.last_error}</p>}

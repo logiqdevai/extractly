@@ -110,22 +110,29 @@ describe('Review, approve and export (e2e)', () => {
 
   it('saves edits, normalizes them, keeps history and revalidates', async () => {
     const missing = await docByName('2-missing-number.csv');
+    const record = await t.prisma.documentRecord.findFirstOrThrow({
+      where: { document_id: missing.id },
+    });
     const edit = await request(t.http)
-      .patch(`/documents/${missing.id}/fields/${column('Invoice number')}`)
+      .patch(
+        `/documents/${missing.id}/records/${record.id}/fields/${column('Invoice number')}`,
+      )
       .set(auth())
       .send({ value: '  ΤΙΜ-2 ' })
       .expect(200);
     expect(JSON.stringify(edit.body)).toContain('ΤΙΜ-2');
 
     await request(t.http)
-      .patch(`/documents/${missing.id}/fields/${column('Total')}`)
+      .patch(
+        `/documents/${missing.id}/records/${record.id}/fields/${column('Total')}`,
+      )
       .set(auth())
       .send({ value: '1.050,5' })
       .expect(200);
     const total = await t.prisma.extractedField.findUniqueOrThrow({
       where: {
-        document_id_column_key: {
-          document_id: missing.id,
+        record_id_column_key: {
+          record_id: record.id,
           column_key: column('Total'),
         },
       },
@@ -144,15 +151,20 @@ describe('Review, approve and export (e2e)', () => {
 
   it('rejects an invalid edit value type and unknown columns', async () => {
     const good = await docByName('1-good.csv');
+    const record = await t.prisma.documentRecord.findFirstOrThrow({
+      where: { document_id: good.id },
+    });
     await request(t.http)
       .patch(
-        `/documents/${good.id}/fields/00000000-0000-4000-8000-000000000000`,
+        `/documents/${good.id}/records/${record.id}/fields/00000000-0000-4000-8000-000000000000`,
       )
       .set(auth())
       .send({ value: 'x' })
       .expect(404);
     await request(t.http)
-      .patch(`/documents/${good.id}/fields/${column('Total')}`)
+      .patch(
+        `/documents/${good.id}/records/${record.id}/fields/${column('Total')}`,
+      )
       .set(auth())
       .send({ value: 12 })
       .expect(400);

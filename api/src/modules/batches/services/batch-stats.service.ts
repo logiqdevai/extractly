@@ -15,6 +15,8 @@ export function emptyCounts(): BatchCounts {
     approved: 0,
     duplicates: 0,
     with_errors: 0,
+    records: 0,
+    approved_records: 0,
   };
 }
 
@@ -34,11 +36,13 @@ export class BatchStatsService {
         by: ['batch_id', 'status'],
         where,
         _count: { _all: true },
+        _sum: { record_count: true },
       }),
       this.prisma.document.groupBy({
         by: ['batch_id'],
         where: { ...where, approved_at: { not: null } },
         _count: { _all: true },
+        _sum: { record_count: true },
       }),
       this.prisma.document.groupBy({
         by: ['batch_id'],
@@ -57,6 +61,7 @@ export class BatchStatsService {
       if (!counts) continue;
       const count = row._count._all;
       counts.total += count;
+      counts.records += row._sum.record_count ?? 0;
       switch (row.status) {
         case DocumentStatus.UPLOADED:
           counts.uploaded += count;
@@ -78,8 +83,11 @@ export class BatchStatsService {
     for (const counts of result.values()) {
       counts.processed = counts.completed + counts.needs_review + counts.failed;
     }
-    for (const row of approved)
-      result.get(row.batch_id)!.approved = row._count._all;
+    for (const row of approved) {
+      const counts = result.get(row.batch_id)!;
+      counts.approved = row._count._all;
+      counts.approved_records = row._sum.record_count ?? 0;
+    }
     for (const row of duplicates)
       result.get(row.batch_id)!.duplicates = row._count._all;
     for (const row of withErrors)

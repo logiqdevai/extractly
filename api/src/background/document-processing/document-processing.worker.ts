@@ -201,10 +201,20 @@ export class DocumentProcessingWorker
   /** Atomically moves one waiting document from Uploaded to Processing. Returns its id, or null. */
   async claimNext(): Promise<string | null> {
     const now = new Date();
+    // Files live only in this process's memory. Another instance on the same database must not
+    // claim a document whose bytes it does not hold: it would fail it as "upload again".
+    const held = this.fileBuffers.heldDocumentIds();
     const candidates = await this.prisma.document.findMany({
       where: {
         status: DocumentStatus.UPLOADED,
-        OR: [{ next_attempt_at: null }, { next_attempt_at: { lte: now } }],
+        AND: [
+          {
+            OR: [{ next_attempt_at: null }, { next_attempt_at: { lte: now } }],
+          },
+          {
+            OR: [{ text_extracted_at: { not: null } }, { id: { in: held } }],
+          },
+        ],
       },
       orderBy: { created_at: 'asc' },
       take: CLAIM_CANDIDATES,

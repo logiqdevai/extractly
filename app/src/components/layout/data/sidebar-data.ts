@@ -14,7 +14,6 @@ export const sidebarData: SidebarData = {
           url: Routes.batches.root,
           icon: IconFolders,
           activePrefixes: [`${Routes.batches.root}/`],
-          excludePaths: [Routes.batches.new],
         },
         { title: "nav.exports", url: Routes.exports, icon: IconTableExport },
       ],

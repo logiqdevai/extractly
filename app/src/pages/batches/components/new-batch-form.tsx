@@ -1,4 +1,4 @@
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,15 +21,15 @@ function defaultBatchName(language: string) {
 interface NewBatchFormProps {
   /** Loaded before the form mounts, so a single template can be the default. */
   templates: Template[];
-  initialTemplateId: string | null;
+  onCancel: () => void;
 }
 
-export function NewBatchForm({ templates, initialTemplateId }: NewBatchFormProps) {
+export function NewBatchForm({ templates, onCancel }: NewBatchFormProps) {
   const { t, i18n } = useTranslation("batches");
   const navigate = useNavigate();
   const createBatch = useCreateBatch();
   const list = templates;
-  const preset = initialTemplateId && list.some((template) => template.id === initialTemplateId) ? initialTemplateId : list.length === 1 ? list[0].id : "";
+  const preset = list.length === 1 ? list[0].id : "";
   const form = useForm<CreateBatchFormValues>({
     resolver: zodResolver(createBatchSchemaFactory(t)),
     defaultValues: { name: defaultBatchName(i18n.language), template_id: preset },
@@ -45,7 +45,7 @@ export function NewBatchForm({ templates, initialTemplateId }: NewBatchFormProps
             onSuccess: (batch) => navigate(Routes.batches.upload(batch.id)),
           }),
         )}
-        className="flex max-w-2xl flex-col gap-5 rounded-xl border bg-card p-4 sm:p-6"
+        className="flex flex-col gap-5"
       >
         <FormField
           control={form.control}
@@ -90,8 +90,8 @@ export function NewBatchForm({ templates, initialTemplateId }: NewBatchFormProps
           )}
         />
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" className="h-10" asChild>
-            <Link to={Routes.batches.root}>{t("newForm.cancel")}</Link>
+          <Button type="button" variant="outline" className="h-10" onClick={onCancel}>
+            {t("newForm.cancel")}
           </Button>
           <Button type="submit" className="h-10" loading={createBatch.isPending}>
             {t("newForm.continue")}

@@ -23,14 +23,6 @@ export default function SignInPage() {
     <AuthCard
       title={t("signIn.title")}
       description={t("signIn.description")}
-      footer={
-        <>
-          {t("signIn.newHere")}{" "}
-          <Link to={Routes.auth.sign_up} className="font-medium text-primary hover:underline">
-            {t("signIn.createAccount")}
-          </Link>
-        </>
-      }
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit((values) => signIn.mutate(values))} className="grid gap-4" noValidate>

@@ -173,6 +173,8 @@
     "rows": "Γραμμές",
     "checks": "Έλεγχοι",
     "approval": "Έγκριση",
+    "viewResults": "Προβολή αποτελεσμάτων",
+    "viewResultsAria": "Προβολή αποτελεσμάτων για {{name}}",
     "select": "Επιλογή {{name}}",
     "reading": "Ανάγνωση…",
     "couldNotRead": "Δεν ήταν δυνατή η ανάγνωση",
@@ -186,6 +188,9 @@
   },
   "detail": {
     "fallbackTitle": "Έγγραφο",
+    "previous": "Προηγούμενο έγγραφο (Alt+↑)",
+    "next": "Επόμενο έγγραφο (Alt+↓)",
+    "position": "{{index}} / {{total}}",
     "tabs": {
       "rows": "Γραμμές",
       "original": "Πρωτότυπο",

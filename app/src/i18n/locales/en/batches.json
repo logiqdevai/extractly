@@ -173,6 +173,8 @@
     "rows": "Rows",
     "checks": "Checks",
     "approval": "Approval",
+    "viewResults": "View results",
+    "viewResultsAria": "View results for {{name}}",
     "select": "Select {{name}}",
     "reading": "Reading…",
     "couldNotRead": "Could not be read",
@@ -186,6 +188,9 @@
   },
   "detail": {
     "fallbackTitle": "Document",
+    "previous": "Previous document (Alt+↑)",
+    "next": "Next document (Alt+↓)",
+    "position": "{{index}} / {{total}}",
     "tabs": {
       "rows": "Rows",
       "original": "Original",

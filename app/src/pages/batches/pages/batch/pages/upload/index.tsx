@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent, type FC } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Camera, CheckCircle2, FileText, ShieldCheck, Upload, X, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ interface QueueItem {
 const UploadPage: FC = () => {
   const { t } = useTranslation("batches");
   const { batch } = useBatchContext();
+  const navigate = useNavigate();
   const limits = useUploadLimits();
   const upload = useUploadDocuments(batch.id);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -110,6 +111,7 @@ const UploadPage: FC = () => {
       description: rejected ? t("upload.toast.rejected", { count: rejected }) : t("upload.toast.started"),
       variant: rejected ? (accepted ? "warning" : "error") : "success",
     });
+    if (accepted > 0) navigate(Routes.batches.processing(batch.id));
   };
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {

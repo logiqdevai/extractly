@@ -17,7 +17,6 @@ const TemplatesPage = lazy(() => import("@/pages/templates"));
 const TemplateEditorPage = lazy(() => import("@/pages/templates/pages/template-editor"));
 const ImportTemplatePage = lazy(() => import("@/pages/templates/pages/import-template"));
 const BatchesPage = lazy(() => import("@/pages/batches"));
-const NewBatchPage = lazy(() => import("@/pages/batches/pages/new-batch"));
 const UploadPage = lazy(() => import("@/pages/batches/pages/batch/pages/upload"));
 const ProcessingPage = lazy(() => import("@/pages/batches/pages/batch/pages/processing"));
 const ReviewPage = lazy(() => import("@/pages/batches/pages/batch/pages/review"));
@@ -70,7 +69,6 @@ export default function AppRoutes() {
         <Route path={Routes.templates.import} element={page(<ImportTemplatePage />)} />
         <Route path={Routes.templates.edit(":templateId")} element={page(<TemplateEditorPage />)} />
         <Route path={Routes.batches.root} element={page(<BatchesPage />)} />
-        <Route path={Routes.batches.new} element={page(<NewBatchPage />)} />
         <Route path={Routes.batches.detail(":batchId")} element={<BatchLayout />}>
           <Route index element={<BatchIndexRedirect />} />
           <Route path={Routes.batches.upload(":batchId")} element={page(<UploadPage />)} />

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, CheckCircle2, FileUp, MoreVertical, RefreshCw, RotateCw, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, FileUp, MoreVertical, RefreshCw, RotateCw, Trash2, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -39,10 +39,14 @@ interface DocumentDetailSheetProps {
   batch: BatchDetail;
   documentId: string | null;
   onClose: () => void;
+  /** Where this file sits among the files in the list behind it, with a way to step to its neighbours. */
+  position?: { index: number; total: number };
+  onPrevious?: () => void;
+  onNext?: () => void;
 }
 
 /** Everything about one uploaded file: all of its rows (editable), the original, history, and actions. */
-export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDetailSheetProps) {
+export function DocumentDetailSheet({ batch, documentId, onClose, position, onPrevious, onNext }: DocumentDetailSheetProps) {
   const { t } = useTranslation("batches");
   const document = useDocument(documentId);
   const approve = useApproveDocument();
@@ -62,6 +66,20 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
     setFocus({ page: null, highlight: null });
   }, [documentId]);
 
+  // Alt + arrow up/down steps between files; plain arrows stay free for editing cells.
+  useEffect(() => {
+    if (!documentId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      const step = event.key === "ArrowUp" ? onPrevious : event.key === "ArrowDown" ? onNext : undefined;
+      if (!step) return;
+      event.preventDefault();
+      step();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [documentId, onPrevious, onNext]);
+
   const data = document.data;
   const fileIssues = data?.issues ?? [];
   const extracted = !!data && EXTRACTED.includes(data.status);
@@ -79,7 +97,20 @@ export function DocumentDetailSheet({ batch, documentId, onClose }: DocumentDeta
       <Sheet open={!!documentId} onOpenChange={(open) => !open && onClose()}>
         <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-full lg:max-w-[min(100vw,96rem)]" onInteractOutside={(event) => event.preventDefault()}>
           <SheetHeader className="space-y-1 border-b p-4 pr-12 text-left">
-            <SheetTitle className="truncate font-display text-xl font-normal text-ink">{data?.file_name ?? t("detail.fallbackTitle")}</SheetTitle>
+            <div className="flex items-center gap-2">
+              <SheetTitle className="min-w-0 flex-1 truncate font-display text-xl font-normal text-ink">{data?.file_name ?? t("detail.fallbackTitle")}</SheetTitle>
+              {position && (
+                <div className="flex shrink-0 items-center gap-1">
+                  <span className="mr-1 text-xs tabular-nums text-muted-foreground">{t("detail.position", { index: position.index + 1, total: position.total })}</span>
+                  <Button variant="outline" size="icon" className="size-8" onClick={onPrevious} disabled={!onPrevious} aria-label={t("detail.previous")} title={t("detail.previous")}>
+                    <ChevronUp aria-hidden="true" />
+                  </Button>
+                  <Button variant="outline" size="icon" className="size-8" onClick={onNext} disabled={!onNext} aria-label={t("detail.next")} title={t("detail.next")}>
+                    <ChevronDown aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+            </div>
             <SheetDescription asChild>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {data ? (

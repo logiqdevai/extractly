@@ -39,6 +39,10 @@ const ReviewPage: FC = () => {
   const approveMany = useApproveDocuments(batch.id);
   const rows = documents.data?.data ?? [];
 
+  const openIndex = openId ? rows.findIndex((row) => row.id === openId) : -1;
+  const previousId = openIndex > 0 ? rows[openIndex - 1].id : null;
+  const nextId = openIndex >= 0 && openIndex < rows.length - 1 ? rows[openIndex + 1].id : null;
+
   const setParam = (key: string, value: string | null) =>
     setParams(
       (current) => {
@@ -201,7 +205,14 @@ const ReviewPage: FC = () => {
         </div>
       )}
 
-      <DocumentDetailSheet batch={batch} documentId={openId} onClose={() => setParam("document", null)} />
+      <DocumentDetailSheet
+        batch={batch}
+        documentId={openId}
+        onClose={() => setParam("document", null)}
+        position={openIndex >= 0 ? { index: openIndex, total: rows.length } : undefined}
+        onPrevious={previousId ? () => setParam("document", previousId) : undefined}
+        onNext={nextId ? () => setParam("document", nextId) : undefined}
+      />
     </div>
   );
 };

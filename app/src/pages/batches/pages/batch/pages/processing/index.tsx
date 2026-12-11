@@ -1,5 +1,5 @@
-import { useState, type FC } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type FC } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FileUp, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,15 @@ const ProcessingPage: FC = () => {
   const { counts } = batch;
   const active = counts.uploaded + counts.processing;
   const rows = documents.data?.data ?? [];
+
+  // Move on to review once the documents we watched being read are done.
+  // Only after seeing work in progress, so opening this page later doesn't bounce you away.
+  const navigate = useNavigate();
+  const sawActive = useRef(false);
+  useEffect(() => {
+    if (active > 0) sawActive.current = true;
+    else if (sawActive.current && counts.total > 0) navigate(Routes.batches.review(batch.id), { replace: true });
+  }, [active, counts.total, batch.id, navigate]);
 
   return (
     <div className="flex flex-col gap-5">

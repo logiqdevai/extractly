@@ -16,7 +16,8 @@ export const Routes = {
   },
   batches: {
     root: "/batches",
-    new: "/batches/new",
+    /** The batches page, with the new-batch dialog open. */
+    new: "/batches?new=1",
     detail: (id: string) => `/batches/${id}`,
     upload: (id: string) => `/batches/${id}/upload`,
     processing: (id: string) => `/batches/${id}/processing`,

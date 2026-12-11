@@ -1,5 +1,5 @@
 import { useState, type FC } from "react";
-import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FolderOpen, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,14 +12,28 @@ import { Pagination } from "@/components/ui/pagination";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useBatches } from "@/features/batches/hooks/use-batches";
-import { Routes } from "@/routes/routes";
 import { BatchCard } from "./components/batch-card";
+import { NewBatchDialog } from "./components/new-batch-dialog";
 
 const PAGE_SIZE = 12;
 
 const BatchesPage: FC = () => {
   const { t } = useTranslation("batches");
   usePageMetadata({ title: t("list.metaTitle") });
+  // `?new=1` opens the dialog, so the sidebar and dashboard can link straight to it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const newBatchOpen = searchParams.get("new") === "1";
+  const setNewBatchOpen = (open: boolean) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (open) next.set("new", "1");
+        else next.delete("new");
+        return next;
+      },
+      { replace: !open },
+    );
+  };
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
@@ -32,11 +46,9 @@ const BatchesPage: FC = () => {
         title={t("list.title")}
         description={t("list.description")}
         actions={
-          <Button asChild>
-            <Link to={Routes.batches.new}>
-              <Plus aria-hidden="true" />
-              {t("list.newBatch")}
-            </Link>
+          <Button onClick={() => setNewBatchOpen(true)}>
+            <Plus aria-hidden="true" />
+            {t("list.newBatch")}
           </Button>
         }
       />
@@ -62,9 +74,7 @@ const BatchesPage: FC = () => {
           description={debouncedSearch ? t("list.noMatchDescription", { query: debouncedSearch }) : t("list.emptyDescription")}
           action={
             debouncedSearch ? undefined : (
-              <Button asChild>
-                <Link to={Routes.batches.new}>{t("list.startBatch")}</Link>
-              </Button>
+              <Button onClick={() => setNewBatchOpen(true)}>{t("list.startBatch")}</Button>
             )
           }
         />
@@ -78,6 +88,7 @@ const BatchesPage: FC = () => {
           {data && <Pagination currentPage={page} totalPages={data.pagination.total_pages} onPageChange={setPage} />}
         </>
       )}
+      <NewBatchDialog open={newBatchOpen} onOpenChange={setNewBatchOpen} />
     </>
   );
 };

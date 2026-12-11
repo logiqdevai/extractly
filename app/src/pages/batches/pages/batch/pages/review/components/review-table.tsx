@@ -39,7 +39,7 @@ export function ReviewTable({ rows, selected, onToggle, onToggleAll, onOpen }: R
 
   return (
     <div className="overflow-x-auto rounded-xl border bg-card" role="region" aria-label={t("reviewTable.regionAria")} tabIndex={0}>
-      <table className="w-full min-w-[40rem] border-separate border-spacing-0 text-sm">
+      <table className="w-full min-w-[48rem] border-separate border-spacing-0 text-sm">
         <thead>
           <tr className="text-left text-xs font-medium text-muted-foreground">
             <th scope="col" className="border-b bg-surface-soft p-2">
@@ -56,6 +56,9 @@ export function ReviewTable({ rows, selected, onToggle, onToggleAll, onOpen }: R
             </th>
             <th scope="col" className="w-32 border-b bg-surface-soft px-2 py-2">
               {t("reviewTable.approval")}
+            </th>
+            <th scope="col" className="w-44 border-b bg-surface-soft px-2 py-2">
+              <span className="sr-only">{t("reviewTable.viewResults")}</span>
             </th>
           </tr>
         </thead>
@@ -121,6 +124,12 @@ export function ReviewTable({ rows, selected, onToggle, onToggleAll, onOpen }: R
                       {t("reviewTable.approve")}
                     </Button>
                   )}
+                </td>
+                <td className="border-b px-2 py-1 align-middle group-hover:bg-surface-soft">
+                  <Button variant="secondary" size="sm" className="h-8" onClick={() => onOpen(row.id)} aria-label={t("reviewTable.viewResultsAria", { name: row.file_name })}>
+                    <PanelRightOpen aria-hidden="true" />
+                    {t("reviewTable.viewResults")}
+                  </Button>
                 </td>
               </tr>
             );

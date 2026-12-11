@@ -7,11 +7,12 @@ import type { CreateTemplateDto, UpdateTemplateDto } from "../interfaces/templat
 
 export const TEMPLATES_KEY = "templates";
 
-export function useTemplates(query: PageQuery = {}) {
+export function useTemplates(query: PageQuery = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: [TEMPLATES_KEY, query],
     queryFn: () => getTemplates(query),
     placeholderData: keepPreviousData,
+    enabled: options.enabled ?? true,
   });
 }
 
